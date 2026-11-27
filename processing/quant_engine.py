@@ -85,6 +85,15 @@ STATUS_WEAK = '●○○'
 STATUS_NONE = 'n.q.'
 
 
+# Which detected peaks the cascade may take as an analyte's own apex. A
+# shoulder identifies nobody (quant_shared.resolve_free_apices); detection
+# lists the lines only the mean trace shows (ADR-110), and the shoulders
+# among them are windowed and fitted but admit no analyte on their own.
+# Tube of 100, three seeds: strangers 60 -> 56, p90 61-65% -> 44-56%.
+def _identifies(peak) -> bool:
+    return not peak.get('shoulder')
+
+
 def _cv_percent(values):
     v = [float(x) for x in (values or ()) if np.isfinite(x) and x > 0]
     if len(v) < 2:
@@ -2178,7 +2187,8 @@ def _quantify_once(*, candidates, peaks_by_rank, ppm, intensities,
                 'db_peaks') if isinstance(c.payload, dict) else None,
             free_apex_of=lambda c: [
                 float(peaks_by_rank[r]['ppm']) for r in _found_ranks(c)
-                if r in peaks_by_rank and r not in _claimed_ranks],
+                if r in peaks_by_rank and r not in _claimed_ranks
+                and _identifies(peaks_by_rank[r])],
             # a singlet's shape says nothing (None), and a window it
             # owns is not one whose remainder can be offered around
             offer_if=lambda rec: (_structural_evidence(rec['signal'])
@@ -2190,7 +2200,7 @@ def _quantify_once(*, candidates, peaks_by_rank, ppm, intensities,
         _claimed_ranks |= {r for _t in _taken.values()
                            for r in _found_ranks(_t['signal'])}
         _free_peaks = {r: p for r, p in peaks_by_rank.items()
-                       if r not in _claimed_ranks}
+                       if r not in _claimed_ranks and _identifies(p)}
         _alone = resolve_free_apices(
             measured, residual_pool, _free_peaks, ppm, intensities,
             included=included, linewidth_ppm=linewidth_ppm,

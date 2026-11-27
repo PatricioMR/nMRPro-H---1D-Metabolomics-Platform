@@ -543,15 +543,10 @@ class _QuantCompMixin:
             _max_dis = float(_mdv.get()) / 100.0 if _mdv is not None else None
         except (tk.TclError, ValueError):
             _max_dis = None
-        rows = quantify_project(
-            metabolites=metabolites,
-            peaks=self.peak_stage.peaks or [],
+        _common = dict(
             ppm=ppm_arr,
             intensities=all_int,
             samples_info=si,
-            ambiguous_ranks=ambiguous,
-            quality_marks=quality_marks,
-            anchor_lines=getattr(ann, '_anchor_lines', {}),
             ref_peak=ref_peak, ref_nh=ref_nh, ref_conc=ref_conc,
             ref_name=ref_name,
             external_is_samples=ext_is,
@@ -571,7 +566,6 @@ class _QuantCompMixin:
             quantify_shapes=_shapes,
             resolve_shared=_shared,
             shared_overrides=dict(self._deconv_overrides or {}),
-            diagnostics=_diag,
             singlet_min_snr=_singlet_snr,
             cascade=_cascade,
             joint_fit=_joint,
@@ -579,8 +573,17 @@ class _QuantCompMixin:
             # the study before the project's baseline model, so every
             # window can say what the model took out of it
             raw_intensities=getattr(self.app, 'all_intensities', None),
-            progress=progress,
         )
+        rows = quantify_project(
+            metabolites=metabolites,
+            peaks=self.peak_stage.peaks or [],
+            ambiguous_ranks=ambiguous,
+            quality_marks=quality_marks,
+            anchor_lines=getattr(ann, '_anchor_lines', {}),
+            diagnostics=_diag, progress=progress, **_common)
+        rows = self._combine_with_samples_reading(
+            rows, _common, ann=ann, ann_params=_ann_params, tol=_tol,
+            excluded=_excl or (), quality_marks=quality_marks)
         if progress is not None:
             progress('results')        # the last point a Cancel still stops
 
@@ -723,6 +726,54 @@ class _QuantCompMixin:
                         pass
 
         self.app.root.after(0, _finish_ui)
+
+    def _combine_with_samples_reading(self, rows, common, *, ann, ann_params,
+                                      tol, excluded, quality_marks):
+        """The table from both readings of the study (ADR-110): the complete
+        one just quantified, and the samples' own one, annotated without a
+        window and quantified with the same settings. ``rows`` back as they
+        are when the project holds one reading only (detection run with the
+        option off, or a project saved before it existed)."""
+        peaks_s = getattr(self.peak_stage, 'peaks_samples', None)
+        args = getattr(ann, '_last_results_args', None) or {}
+        db_path = args.get('db_path') or getattr(self.app, '_last_db_path', None)
+        if not peaks_s or not db_path:
+            return rows
+        from controllers.two_readings import annotate_reading, manual_good_ids
+        from processing.reading_consensus import combine_readings
+        from gui.stages._annotation_helpers import ambiguous_peak_ranks
+
+        def _num(obj, attr, default):
+            try:
+                return float(getattr(obj, attr).get())
+            except Exception:
+                return default
+        key = (id(peaks_s), str(db_path), tol, _num(ann, 'spectrometer_var', 600.0))
+        cached = getattr(self, '_samples_reading', None)
+        if not cached or cached[0] != key:
+            mets_s, params_s = annotate_reading(
+                peaks_s, ppm=common['ppm'],
+                intensities=getattr(self.app, 'all_intensities', None),
+                samples_info=common['samples_info'], db_path=db_path,
+                field_mhz=key[3], tolerance_ppm=tol if tol else 0.05,
+                noise_std=getattr(self.peak_stage, 'noise_std', 0.0),
+                min_snr=_num(self.peak_stage, 'min_snr_var', 0.0),
+                min_distance_ppm=_num(self.peak_stage, 'min_width_var', 0.0),
+                excluded_regions=excluded, tiers=ann.annotatable_tiers(),
+                params=ann_params)
+            cached = (key, mets_s, params_s)
+            self._samples_reading = cached
+        _key, mets_s, _params_s = cached
+        try:
+            amb = ambiguous_peak_ranks(mets_s, {}, dj_gold_hz=float(
+                ann_params.get('dj_gold_hz')))
+        except Exception:
+            amb = set()
+        rows_s = quantify_project(metabolites=mets_s, peaks=peaks_s,
+                                  ambiguous_ranks=amb, quality_marks={},
+                                  anchor_lines={}, **common)
+        return combine_readings(rows_s, rows,
+                                trusted_ids=manual_good_ids(quality_marks))
 
     def _sync_all_peak_quant(self):
         """Mirror the results into ``_all_peak_quant`` for the Quant Peaks window.

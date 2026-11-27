@@ -40,6 +40,15 @@ DETECTION = {
     'min_group_presence': 3,
     'detect_shoulders': False,
     'shoulder_k': 3.0,
+    # Read the study twice -- on the lines the samples show one by one, and
+    # on every line their mean shows, shoulders included -- and keep what the
+    # two agree on (processing.reading_consensus, ADR-111). Off: the first
+    # reading alone, as before. Evaluation seeds 0-2, real/strangers: tube of
+    # 100 reals quantified 254 -> 270, three dots 64/0 -> 77/0, two or more
+    # 203/8 -> 210/10; tube of 50 134 -> 142, 44/0 -> 50/0, 92/5 -> 107/5;
+    # tube of 18 52 -> 54, 26/0 -> 30/0, 47/0 -> 50/0. Strangers at one dot
+    # nearly double.
+    'two_readings': True,
     'excluded_regions': tuple(DEFAULT_EXCLUDED_REGIONS),
 }
 

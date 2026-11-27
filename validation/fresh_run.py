@@ -41,6 +41,7 @@ from processing.baseline_model import BaselineCache, BaselineModel
 from processing.noise_estimation import estimate_noise_from_region
 from processing.peak_alignment import apply_rigid_shifts
 from processing.peak_detection import as_app_peak, detect_peaks
+from processing.reading_consensus import combine_readings
 from processing.stocsy import compute_peak_correlation_matrix
 from validation.app_annotation import annotate as app_annotate
 from validation.app_annotation import annotate_per_sample
@@ -137,19 +138,28 @@ def prepare(ppm, raw, samples_info, *, db_path, field_mhz,
 
     noise = region_noise(ppm, raw, d['noise_region'])
     excluded = list(d['excluded_regions'])
-    with contextlib.redirect_stdout(io.StringIO()):
-        details = detect_peaks(
-            ppm, corr, noise_std=noise, min_snr=d['min_snr'],
-            min_distance=d['min_distance_ppm'], baseline_correct=False,
-            baseline_2d=bl2d, baseline_method=d['baseline_method'],
-            baseline_lam=d['baseline_lam'], baseline_niter=d['baseline_niter'],
-            global_align=not aligned_first, samples_info=samples_info,
-            return_details=True, per_sample_detection=d['per_sample'],
-            detect_shoulders=d['detect_shoulders'],
-            shoulder_curvature_k=d['shoulder_k'],
-            min_group_presence=d['min_group_presence'],
-            excluded_regions=excluded)
+
+    def _detect(mean_trace_lines):
+        with contextlib.redirect_stdout(io.StringIO()):
+            return detect_peaks(
+                ppm, corr, noise_std=noise, min_snr=d['min_snr'],
+                min_distance=d['min_distance_ppm'], baseline_correct=False,
+                baseline_2d=bl2d, baseline_method=d['baseline_method'],
+                baseline_lam=d['baseline_lam'], baseline_niter=d['baseline_niter'],
+                global_align=not aligned_first, samples_info=samples_info,
+                return_details=True, per_sample_detection=d['per_sample'],
+                detect_shoulders=d['detect_shoulders'],
+                shoulder_curvature_k=d['shoulder_k'],
+                min_group_presence=d['min_group_presence'],
+                excluded_regions=excluded, mean_trace_lines=mean_trace_lines)
+
+    # The complete reading (every line the mean shows) and, with
+    # 'two_readings', the samples' own one beside it: both on the same
+    # input, so the rigid alignment each applies is the same one.
+    details = _detect(bool(d['two_readings']))
     peaks = [as_app_peak(p) for p in details.get('peaks') or ()]
+    samples_peaks = ([as_app_peak(p) for p in _detect(False).get('peaks') or ()]
+                     if d['two_readings'] else None)
     if (keep_detection_alignment and not aligned_first
             and details.get('alignment_applied')):
         # Detection placed every peak window on the rigidly aligned copy it
@@ -167,8 +177,11 @@ def prepare(ppm, raw, samples_info, *, db_path, field_mhz,
     included = [int(s['index']) for s in samples_info
                 if str(s.get('type', 'Sample')).upper() not in ('BLK', 'BLANK')
                 and not s.get('excluded')]
-    peak_corr = (compute_peak_correlation_matrix(peaks, included=included)
-                 if len(included) >= 3 else {})
+
+    def _correlation(pk):
+        return (compute_peak_correlation_matrix(pk, included=included)
+                if len(included) >= 3 else {})
+    peak_corr = _correlation(peaks)
     log(f'  detection: {len(peaks)} peaks, noise {noise_std:,.0f} '
         f'({"region" if noise else "estimated"}), baseline model '
         f'{"on" if d["baseline_model"] else "off"}')
@@ -186,9 +199,17 @@ def prepare(ppm, raw, samples_info, *, db_path, field_mhz,
                 min_group_presence=d['min_group_presence'], **ann)
         else:
             mets, params = app_annotate(peaks, ppm, raw, samples_info, **ann)
+    samples = None
+    if samples_peaks is not None:
+        ann_s = dict(ann, peak_correlation=_correlation(samples_peaks))
+        with contextlib.redirect_stdout(io.StringIO()):
+            mets_s, params_s = app_annotate(samples_peaks, ppm, raw,
+                                            samples_info, **ann_s)
+        samples = {'peaks': samples_peaks, 'mets': mets_s, 'params': params_s}
     return {'ppm': ppm, 'raw': raw, 'corr': corr, 'peaks': peaks,
             'mets': mets, 'params': params, 'noise_std': noise_std,
-            'excluded': excluded, 'settings': d, 'votes': votes}
+            'excluded': excluded, 'settings': d, 'votes': votes,
+            'samples': samples}
 
 
 def quantify_prepared(prep, samples_info, *, standard_ppm, standard_nh,
@@ -203,9 +224,33 @@ def quantify_prepared(prep, samples_info, *, standard_ppm, standard_nh,
     standard when it was measured apart from the study's samples) and
     ``group_dilution`` go to ``quantify_project`` as they do from the
     interface."""
+    full = _quantify_reading(prep, prep['peaks'], prep['mets'], prep['params'],
+                             samples_info, standard_ppm=standard_ppm,
+                             standard_nh=standard_nh,
+                             standard_conc=standard_conc,
+                             standard_name=standard_name, overrides=overrides,
+                             diagnostics=diagnostics,
+                             external_is_samples=external_is_samples,
+                             group_dilution=group_dilution)
+    s = prep.get('samples')
+    if not s:
+        return full
+    own = _quantify_reading(prep, s['peaks'], s['mets'], s['params'],
+                            samples_info, standard_ppm=standard_ppm,
+                            standard_nh=standard_nh,
+                            standard_conc=standard_conc,
+                            standard_name=standard_name, overrides=overrides,
+                            external_is_samples=external_is_samples,
+                            group_dilution=group_dilution)
+    return combine_readings(own, full)
+
+
+def _quantify_reading(prep, peaks, mets, params, samples_info, *,
+                      standard_ppm, standard_nh, standard_conc, standard_name,
+                      overrides=None, diagnostics=None,
+                      external_is_samples=None, group_dilution=None):
     d = defaults(overrides)
     ppm, raw, corr = prep['ppm'], prep['raw'], prep['corr']
-    peaks, mets, params = prep['peaks'], prep['mets'], prep['params']
     noise_std, excluded = prep['noise_std'], prep['excluded']
     with contextlib.redirect_stdout(io.StringIO()):
         ref = min(peaks, key=lambda p: abs(float(p['ppm']) - standard_ppm))

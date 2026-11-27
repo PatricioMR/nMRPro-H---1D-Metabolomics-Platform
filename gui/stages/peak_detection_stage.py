@@ -134,6 +134,7 @@ class PeakDetectionStage(BaseStage):
         self.noise_std       = None
         self.noise_source    = None
         self.peaks           = []
+        self.peaks_samples   = None   # the samples' own reading (ADR-110)
         self.default_noise_region = tuple(DETECTION['noise_region'])
         self._deconv_controller = None   # persists across tool opens
         self._overlaps = []              # last found overlap regions
@@ -277,6 +278,17 @@ class PeakDetectionStage(BaseStage):
         ttk.Checkbutton(
             pf1b, text="Recover shoulders (2nd-deriv)",
             variable=self.detect_shoulders_var).pack(side=tk.LEFT, padx=2)
+
+        # Row 2b': every line the mean shows, shoulders included, as a second
+        # reading of the study beside the samples' own (ADR-110): the Signal
+        # List shows the complete one; quantification keeps what the two
+        # readings agree on (processing.reading_consensus).
+        pf1d = ttk.Frame(s2)
+        pf1d.pack(fill=tk.X, pady=2)
+        self.two_readings_var = tk.BooleanVar(value=DETECTION['two_readings'])
+        ttk.Checkbutton(
+            pf1d, text="Every line the mean shows (two readings)",
+            variable=self.two_readings_var).pack(side=tk.LEFT, padx=2)
 
         # Row 2c: shoulder sensitivity on its own line (kept off the crowded row
         # above so the entry is always visible).
@@ -570,7 +582,7 @@ class PeakDetectionStage(BaseStage):
         pb['value'] = 0
 
         # ── Shared result container ───────────────────────────────────────────
-        _result = {'details': None, 'error': None, 'elapsed': 0.0}
+        _result = {'details': None, 'error': None, 'elapsed': 0.0, 'samples': None}
         _progress_queue = queue.Queue()
 
         def _push_progress(progress, message):
@@ -606,8 +618,8 @@ class PeakDetectionStage(BaseStage):
                          if _corr is not None else _raw)
                 _bl2d = (_raw - _corr) if _corr is not _raw else None
 
-                details = detect_peaks(
-                    self.app.ppm, _corr,
+                _two = bool(self.two_readings_var.get())
+                _kw = dict(
                     noise_std=self.noise_std,
                     min_snr=self.min_snr_var.get(),
                     min_distance=self.min_width_var.get(),
@@ -626,6 +638,16 @@ class PeakDetectionStage(BaseStage):
                     min_group_presence=int(self.min_group_presence_var.get()),
                     excluded_regions=_excluded,
                 )
+                # Both readings on the same input: the rigid alignment each
+                # applies is the same one, and the complete reading's is kept.
+                details = detect_peaks(self.app.ppm, _corr,
+                                       mean_trace_lines=_two, **_kw)
+                if _two:
+                    _push_progress(0.99, "Reading the samples' own lines")
+                    _result['samples'] = detect_peaks(
+                        self.app.ppm, _corr, **dict(
+                            _kw, progress_callback=None,
+                            return_details=True)).get('peaks') or []
                 _result['details'] = details
                 _result['elapsed'] = time.monotonic() - t0
             except Exception as exc:
@@ -707,6 +729,10 @@ class PeakDetectionStage(BaseStage):
             self._store_baseline(details.get('baseline'))
 
             self.peaks = [as_app_peak(p) for p in raw]
+            # the study as the samples show it one by one: the second reading
+            # quantification combines with this one (None: one reading only)
+            self.peaks_samples = ([as_app_peak(p) for p in _result['samples']]
+                                  if _result.get('samples') is not None else None)
 
             self.processor.peaks = self.peaks
 

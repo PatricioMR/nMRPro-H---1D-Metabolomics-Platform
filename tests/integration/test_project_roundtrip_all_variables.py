@@ -192,3 +192,22 @@ def test_the_previous_version_is_kept_for_one_save(real_app, pm, tmp_path):
     assert pm.save_project(path)
     assert os.path.exists(path + '.bak') and open(path + '.bak', 'rb').read() == first
     assert not os.path.exists(path + '.tmp')
+
+
+def test_the_samples_own_reading_comes_back_with_the_project(real_app, pm, tmp_path):
+    """Quantification combines two readings of the study (ADR-110); the
+    samples' own one lives beside the Signal List's and must reopen with it,
+    and a project saved before it existed opens with one reading."""
+    pd = real_app.stages['peak_detection']
+    pd.peaks = [{'rank': 1, 'ppm': 1.33, 'found_on': 'mean_trace', 'shoulder': True}]
+    pd.peaks_samples = [{'rank': 1, 'ppm': 1.33, 'found_on': 'samples'}]
+    path = str(tmp_path / 'two.nmrproj')
+    assert pm.save_project(path)
+    pd.peaks, pd.peaks_samples = [], None
+    pm._restore_state(project_file.read(path))
+    assert pd.peaks_samples == [{'rank': 1, 'ppm': 1.33, 'found_on': 'samples'}]
+    assert pd.peaks[0]['shoulder'] is True
+    state = project_file.read(path)
+    state['pd'].pop('peaks_samples')
+    pm._restore_state(state)
+    assert pd.peaks_samples is None

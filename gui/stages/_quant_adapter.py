@@ -52,6 +52,17 @@ SINGLET_RESELECT_MARGIN_PPM = 0.004
 SINGLET_RESELECT_REACH_PPM = 0.008
 
 
+def _unsupported(anchor, lines) -> bool:
+    """A signal standing only on lines that only the mean of the samples
+    shows (ADR-110): no sample's own detection gave any of them. It does
+    not compete for a peak; it goes to the remainders, where the cascade
+    asks more of it. Tube of 100, three seeds: two dots 123/12 -> 128/9,
+    strangers 56 -> 59 (the remainders take some in)."""
+    from processing.peak_detection import FOUND_ON_MEAN
+    peaks = [p for p in [anchor, *lines] if p]
+    return bool(peaks) and all(p.get('found_on') == FOUND_ON_MEAN for p in peaks)
+
+
 def reselect_singlets(metabolites, peaks_by_rank):
     """The annotation took, for each listed singlet, the detected peak
     nearest its listing. Where the study's references stand some way from
@@ -157,13 +168,13 @@ def build_candidates(metabolites, peaks_by_rank, *, quality_marks=None,
                           and _eligible
                           and mp.get('annotation_quality') == 'good'
                           and _mstar_good >= int(_mstar_min))
+            lines = multiplet_line_peaks(mp, peaks_by_rank)
             _to_pool = not (_manual_good or _mstar) and (
                 (not _eligible) or mp.get('annotation_quality') == 'bad'
-                or _is_pattern)
+                or _is_pattern or _unsupported(peaks_by_rank.get(rank), lines))
             if _to_pool and (pool is None or _manual_bad or _contradicted):
                 continue
             _target = pool if _to_pool else out
-            lines = multiplet_line_peaks(mp, peaks_by_rank)
             # A multiplet judged as a shape (ADR-013) claims no peak: its
             # lines were never found one by one. It carries the fit instead,
             # and the engine measures it from its shape.

@@ -53,6 +53,7 @@ _CACHED_SOURCES = (
     'processing/annotation_scoring.py', 'processing/annotation_quality.py',
     'processing/annotation_detectability.py',
     'controllers/annotation_controller.py',
+    'controllers/headless_annotation.py',
     'validation/app_annotation.py',
     'gui/widgets/annotation_results_window.py')
 

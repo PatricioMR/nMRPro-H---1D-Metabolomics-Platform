@@ -156,6 +156,11 @@ class ProjectManager:
                 'noise_std':       pd.noise_std,
                 'noise_source':    getattr(pd, 'noise_source', None),
                 'peaks':           list(pd.peaks),
+                # the second reading quantification combines with the first
+                'peaks_samples':   (list(pd.peaks_samples)
+                                    if getattr(pd, 'peaks_samples', None)
+                                    is not None else None),
+                'two_readings':    _safe_var(pd, 'two_readings_var'),
                 '_overlaps':       list(getattr(pd, '_overlaps', [])),
                 'step1_completed': getattr(pd, 'step1_completed', False),
                 'noise_start_var': _safe_var(pd, 'noise_start_var'),
@@ -451,6 +456,10 @@ class ProjectManager:
             pd.noise_std       = pd_state.get('noise_std')
             pd.noise_source    = pd_state.get('noise_source')
             pd.peaks           = pd_state.get('peaks', [])
+            # projects saved before ADR-110 hold one reading only
+            pd.peaks_samples   = pd_state.get('peaks_samples')
+            if pd_state.get('two_readings') is not None:
+                _set_var(pd, 'two_readings_var', pd_state.get('two_readings'))
             pd._overlaps       = pd_state.get('_overlaps', [])
             pd.step1_completed = pd_state.get('step1_completed', False)
             _set_var(pd, 'noise_start_var', pd_state.get('noise_start_var'))

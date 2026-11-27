@@ -139,7 +139,8 @@ def broad_removed_fractions(x, baseline_window, areas):
 
 
 def separate_overlapping_peaks(intensity, peak_indices, ppm, noise_std=None,
-                               method="auto", baseline_level=0.0):
+                               method="auto", baseline_level=0.0,
+                               shoulder_cuts=False):
     """
     Two-phase foot-head-foot boundary algorithm — one record per apex.
 
@@ -344,6 +345,28 @@ def separate_overlapping_peaks(intensity, peak_indices, ppm, noise_std=None,
             j += step
         return foot_idx
 
+    # Two lines in one cluster share the lowest point between them. A
+    # shoulder has no such point: the trace falls from the taller line
+    # straight through it, the minimum lands on the shoulder itself and
+    # leaves it a window of one side. There the cut goes where the curvature
+    # between the two is lowest -- the convex stretch of flank they share,
+    # the valley of the second derivative the shoulder was found on.
+    _curv = None
+
+    def _inner_boundary(a, b):
+        nonlocal _curv
+        j = a + int(np.argmin(intensity[a:b + 1]))
+        if not shoulder_cuts or a + 1 < j < b - 1 or b - a < 4:
+            return j
+        if _curv is None:
+            _lwc = _trace_linewidth_points(intensity, eff_noise) or _lw
+            _cw = (max(5, int(round(FEATURE_FILTER_LINEWIDTHS * _lwc)) | 1)
+                   if _lwc else 5)
+            _curv = (-savgol_filter(np.asarray(intensity, float), _cw, 3,
+                                    deriv=2) if _cw < n else
+                     np.zeros(n))
+        return a + 1 + int(np.argmin(_curv[a + 1:b]))
+
     for cl in clusters:
         apices   = sorted(cl['apices'])
         c_lo     = cl['lo']
@@ -358,9 +381,7 @@ def separate_overlapping_peaks(intensity, peak_indices, ppm, noise_std=None,
                 left_idx      = _foot_5pct(apex, c_lo, -1)
                 left_grounded = lg_map[apex]
             else:
-                prev      = apices[rank - 1]
-                seg       = intensity[prev:apex + 1]
-                left_idx  = prev + int(np.argmin(seg))
+                left_idx  = _inner_boundary(apices[rank - 1], apex)
                 left_grounded = float(intensity[left_idx]) <= thr
 
             # ── Right boundary ────────────────────────────────────────────────
@@ -368,9 +389,7 @@ def separate_overlapping_peaks(intensity, peak_indices, ppm, noise_std=None,
                 right_idx      = _foot_5pct(apex, c_hi, +1)
                 right_grounded = rg_map[apex]
             else:
-                nxt        = apices[rank + 1]
-                seg        = intensity[apex:nxt + 1]
-                right_idx  = apex + int(np.argmin(seg))
+                right_idx  = _inner_boundary(apex, apices[rank + 1])
                 right_grounded = float(intensity[right_idx]) <= thr
 
             if n_ap == 1:
@@ -809,6 +828,227 @@ def _isolated_mean_apices(mean_ref, existing, lw_pts, distance_in_points):
     return out
 
 
+# A resonance the MEAN of the samples shows and no sample does: averaging N
+# samples takes the noise down by sqrt(N), so 20 sigma on the mean of 18 is
+# ~5 sigma in any one, under the per-sample gate. ADR-057 took such apices
+# only 3 linewidths away from any detected one (detection on the group means
+# everywhere, ADR-047, had cut fragments out of big lines' tails). That left
+# shoulders and lines beside a neighbour out: on the virtual bench's tube of
+# 100 at 600 MHz, 55-59% of the lines visible on the mean had a peak.
+# Lines the mean trace shows, apices and shoulders, read through a
+# Savitzky-Golay filter one linewidth wide: the smoothed trace for apices,
+# its negative second derivative for shoulders. A candidate counts when its
+# prominence, measured within MEAN_FEATURE_WLEN_LINEWIDTHS around it, stands
+# this many times above the noise the same filter leaves on the mean trace.
+# Unbounded, the prominence of a noise blip in a crowded region reached down
+# to the convex flank of lines 0.05 ppm away and read 41 sigma (8.513 ppm on
+# the tube of 100). Bounded, on filtered white noise (2e6 points, linewidths
+# of 15-60 points) a 70,000-point spectrum holds 0.24-0.39 noise apices of
+# prominence 6 and 0.42-0.77 noise shoulders of curvature prominence 7.
+MEAN_APEX_K = 6.0
+MEAN_SHOULDER_K = 7.0
+MEAN_CONCAVE_K = 3.0
+SHOULDER_MIN_RELATIVE = 0.05
+SAME_APEX_REACH_LINEWIDTHS = 1.5
+MEAN_FEATURE_WLEN_LINEWIDTHS = 4.0
+# The filter's window, in linewidths. The linewidth is read on the
+# per-sample maximum, broadened by drift and by unresolved neighbours (34
+# points against the simulator's 29 on the tube of 100), and a window that
+# wide flattens a shoulder one linewidth out. 0.75 on the tube of 100 at
+# 600 MHz, three seeds, lines with a window of their own: 406/425/410 at
+# 1.0, 416/439/419 at 0.75, 417 at 0.6 and 391 at 0.5 (seed 0).
+FEATURE_FILTER_LINEWIDTHS = 0.75
+FEATURE_SAME_LINE_LINEWIDTHS = 0.5
+FOUND_ON_SAMPLES = 'samples'
+FOUND_ON_MEAN = 'mean_trace'
+LINE_APEX = 'apex'
+LINE_SHOULDER = 'shoulder'
+
+
+def _trace_linewidth_points(y, noise_sigma, n_top=30):
+    """Median full width at half prominence of the trace's most prominent
+    lines, in points; None when it has none 20 sigma prominent.
+
+    Read at half the prominence, not at half the height: an apex of noise
+    on a tall line's flank is tall but not prominent, and walked to half of
+    its own height it measured the flank -- 160 points for lines 16 wide on
+    a study of a few lines.
+    """
+    from scipy.signal import peak_widths
+    y = np.asarray(y, dtype=float)
+    if not noise_sigma or not np.isfinite(noise_sigma) or noise_sigma <= 0:
+        return None
+    idx, props = find_peaks(y, prominence=20.0 * float(noise_sigma))
+    if not len(idx):
+        return None
+    top = idx[np.argsort(props['prominences'])[::-1][:int(n_top)]]
+    widths = peak_widths(y, np.sort(top), rel_height=0.5)[0]
+    return float(np.median(widths))
+
+
+def _mean_trace_features(mean_ref, existing, lw_pts, noise_sigma=None):
+    """Lines the mean trace shows that detection has no apex on, as
+    ``{index: LINE_APEX or LINE_SHOULDER}``.
+
+    Apices: maxima of the trace smoothed over one linewidth. Shoulders:
+    maxima of its negative second derivative -- a shoulder has no maximum
+    of its own, the flank of its neighbour runs through it, but it is a
+    maximum of the curvature, and an analyst sees it. A shoulder within
+    FEATURE_SAME_LINE_LINEWIDTHS of an apex is that apex; so is any
+    candidate that close to an apex detection already kept (``existing``).
+
+    The noise is the mean trace's own: averaging N samples takes it down by
+    sqrt(N), which is why the mean shows lines no single sample does.
+    ``mean_ref`` is the trace BEFORE the baseline model: a feature one
+    linewidth wide is blind to a baseline broader than it, while the
+    baseline model is not blind to the lines -- where they crowd, SNIP
+    takes the pedestal they stand on for baseline, and on the virtual
+    bench's tube of 100 the corrected trace read a 13-sigma line at 2 sigma.
+    ``noise_sigma`` is the mean trace's noise (its quiet segments when
+    omitted).
+
+    Savitzky A, Golay MJE. Smoothing and differentiation of data by
+    simplified least squares procedures. Anal Chem 1964;36:1627-1639.
+    """
+    from scipy.signal import savgol_coeffs
+    y = np.asarray(mean_ref, dtype=float)
+    sig = (float(noise_sigma) if noise_sigma
+           else _quiet_segment_stats(y)[1])
+    if not np.isfinite(sig) or sig <= 0:
+        return []
+    if not lw_pts or y.size < 8 * lw_pts:
+        return []
+    win = max(5, int(round(FEATURE_FILTER_LINEWIDTHS * lw_pts)) | 1)
+    wlen = int(MEAN_FEATURE_WLEN_LINEWIDTHS * lw_pts) | 1
+    smooth = savgol_filter(y, win, 3)
+    curv = -savgol_filter(y, win, 3, deriv=2)
+    apices, _ = find_peaks(smooth, wlen=wlen, prominence=MEAN_APEX_K * sig
+                           * float(np.linalg.norm(savgol_coeffs(win, 3))))
+    sig_c = sig * float(np.linalg.norm(savgol_coeffs(win, 3, deriv=2)))
+    # Concave beyond the noise: between two resolved lines the curvature has
+    # a maximum too, at the valley, flanked by the two convex skirts it is
+    # prominent against -- a negative one, or one a noise blip lifts just
+    # above zero at the bottom of a wide valley.
+    shoulders, props = find_peaks(curv, wlen=wlen,
+                                  height=MEAN_CONCAVE_K * sig_c,
+                                  prominence=MEAN_SHOULDER_K * sig_c)
+    # Dynamic range: the line a shoulder's curvature takes must stand
+    # SHOULDER_MIN_RELATIVE of the tallest line within two linewidths. The
+    # shape of a very tall line is never exactly a Lorentzian -- the mean of
+    # samples sitting a fraction of a point apart -- and at thousands of
+    # sigma that departure passes any noise bar: a "shoulder" on the DSS took
+    # half its window and doubled every concentration of the tube (tube of
+    # 50, seed 0). The shoulders really in the bench's tubes stand 6.5% of
+    # their tallest neighbour or more (1st percentile, tubes of 50 and 100).
+    t = np.arange(-8 * win, 8 * win + 1, dtype=float)
+    hw = 0.5 * float(lw_pts)
+    unit = float(-savgol_filter(hw ** 2 / (t ** 2 + hw ** 2), win, 3,
+                                deriv=2)[t.size // 2])
+    if unit > 0:
+        reach2 = int(2 * lw_pts)
+        keep = []
+        for i, prom in zip(shoulders, props['prominences']):
+            seg = smooth[max(0, i - reach2):i + reach2 + 1]
+            tallest = float(seg.max() - seg.min())
+            if tallest <= 0 or prom / unit >= SHOULDER_MIN_RELATIVE * tallest:
+                keep.append(i)
+        shoulders = np.asarray(keep, dtype=int)
+    reach = FEATURE_SAME_LINE_LINEWIDTHS * float(lw_pts)
+
+    def _near(i, ref):
+        return ref.size and np.min(np.abs(ref - int(i))) <= reach
+
+    shoulders = [i for i in shoulders if not _near(i, apices)]
+    have = np.asarray(sorted(int(e) for e in existing), dtype=int)
+    # An apex of the mean beside one detection kept is a line of its own only
+    # with a valley between them. A tall line whose position wanders between
+    # samples has its per-sample maximum's apex off its mean apex: the DSS's
+    # sat 17 points from it, past half a linewidth, and became two windows
+    # (tube of 50, seed 5).
+    dip_k = MEAN_APEX_K * sig * float(np.linalg.norm(savgol_coeffs(win, 3)))
+
+    def _same_apex(i):
+        if not have.size:
+            return False
+        j = int(have[np.argmin(np.abs(have - int(i)))])
+        if abs(j - int(i)) > SAME_APEX_REACH_LINEWIDTHS * float(lw_pts):
+            return False
+        a, b = sorted((int(i), j))
+        return (min(smooth[a], smooth[b]) - float(smooth[a:b + 1].min())
+                < dip_k)
+
+    apices = [i for i in apices if not _same_apex(i)]
+    kinds = {int(i): LINE_APEX for i in apices}
+    kinds.update({int(i): LINE_SHOULDER for i in shoulders})
+    return {i: kinds[i] for i in sorted(kinds) if not _near(i, have)}
+
+_GEOMETRY_KEYS = ('start_idx', 'end_idx', 'left_valley_idx',
+                  'right_valley_idx', 'cluster_lo', 'cluster_hi',
+                  'n_cluster_peaks', 'cluster_rank', 'left_grounded',
+                  'right_grounded')
+
+
+def _mean_window_edges(seps, on_mean, mean_lines):
+    """Every window edge that touches a line only the mean trace shows is
+    drawn on the mean trace (``on_mean``: the same apices separated there);
+    an edge between two lines the samples showed stays where the per-sample
+    maximum put it.
+
+    On the maximum such a line is inside the noise and its feet fall on
+    noise: 3 to 8 points wide against a linewidth of 29 on the tube of 100,
+    so its area, shape and grade were wrong and the edge it shares with its
+    neighbour was a noise minimum. Drawing EVERY window on the mean trace
+    instead moved the edges between known lines too, and was rejected
+    (ADR-110). Changes ``seps`` in place."""
+    order = sorted(seps, key=lambda p: p['index'])
+    for k, pk in enumerate(order):
+        m = on_mean.get(pk['index'])
+        if m is None:
+            continue
+        if pk['index'] in mean_lines:
+            for key in _GEOMETRY_KEYS:
+                pk[key] = m[key]
+            continue
+        if k > 0 and order[k - 1]['index'] in mean_lines:
+            pk['start_idx'], pk['left_valley_idx'] = (m['start_idx'],
+                                                      m['left_valley_idx'])
+        if k + 1 < len(order) and order[k + 1]['index'] in mean_lines:
+            pk['end_idx'], pk['right_valley_idx'] = (m['end_idx'],
+                                                     m['right_valley_idx'])
+
+
+def _grade_on_trace(peak, trace, ppm, noise_std, baseline_level, fwhm_pts):
+    """Grade a signal again on ``trace``, the one it was seen on.
+
+    Detection grades on the per-sample maximum. A line only the mean of the
+    samples shows sits inside the maximum's noise there: on the tube of 100
+    390 of the 487 such lines came out Poor, which bars them from the
+    annotation, while their windows still cut their neighbours' -- the new
+    lines took information away instead of adding it. Height, shape and
+    grade are read on the mean trace with the mean trace's noise.
+    """
+    s, e = int(peak['start_idx']), int(peak['end_idx'])
+    li, ri = int(peak['left_valley_idx']), int(peak['right_valley_idx'])
+    apex = int(peak['index'])
+    y = np.asarray(trace, dtype=float)
+    base = (y[li] + (apex - li) * (y[ri] - y[li]) / (ri - li)
+            if ri != li else y[li])
+    height = max(float(y[apex] - base), 0.0)
+    if e - s + 1 >= 5:
+        r2, _model, sym = fit_peak_quality(ppm[s:e + 1], y[s:e + 1])
+    else:
+        r2, sym = 0.0, 0.5
+    tier, score, detail = classify_signal_quality(
+        y, start_idx=s, end_idx=e, left_idx=li, right_idx=ri,
+        cluster_lo_idx=peak['cluster_lo'], cluster_hi_idx=peak['cluster_hi'],
+        height=height, shape_r2=r2, noise_std=noise_std,
+        baseline_level=float(baseline_level), median_fwhm_pts=fwhm_pts)
+    peak.update(height=height, gaussian_r2=float(r2),
+                symmetry_score=float(sym), signal_quality=tier,
+                signal_quality_score=float(score),
+                signal_quality_detail=detail)
+
+
 def _linewidth_points(reference, apex_indices, n_top=30):
     """The reference spectrum's linewidth in points, at half maximum.
 
@@ -902,7 +1142,7 @@ def detect_peaks(ppm, intensities, noise_std=None, min_snr=3.0,
                  per_sample_detection=False,
                  detect_shoulders=True, shoulder_curvature_k=3.0,
                  min_group_presence=1, baseline_2d=None,
-                 excluded_regions=None):
+                 excluded_regions=None, mean_trace_lines=False):
     """
     Detect peaks with SNR > min_snr - WITH BASELINE CORRECTION.
 
@@ -1026,7 +1266,10 @@ def detect_peaks(ppm, intensities, noise_std=None, min_snr=3.0,
             # exact. This is the path the GUI uses: one correction, shared by
             # detection, quantification, statistics and MCR alike.
             _report(0.20, "Using the project baseline model")
-            baseline_2d = np.asarray(baseline_2d, dtype=float)
+            # a copy: the rigid alignment below rolls it in place, and the
+            # caller's matrix must come back as it went in (detection runs
+            # twice on the same input for the two readings, ADR-111)
+            baseline_2d = np.array(baseline_2d, dtype=float, copy=True)
             corrected_2d = intensities_2d.astype(float)
             corrected_mean = np.mean(corrected_2d, axis=1)
             baseline = np.mean(baseline_2d, axis=1)
@@ -1265,41 +1508,104 @@ def detect_peaks(ppm, intensities, noise_std=None, min_snr=3.0,
                 else:
                     deduped.append(sc)
             cons_idx = deduped
-            # What the mean shows and no single sample could: isolated
-            # resonances too weak per sample (MEAN_MIN_SNR). Present in the
-            # included samples -- the mean they were seen on.
-            # Isolated from what detection KEEPS: the union also holds the
-            # same resonance seen weakly in one or two samples, which the
-            # gate below drops -- measured against those, glucose's apex
-            # was never isolated from itself. Such a weak apex at the same
-            # place is taken up rather than doubled.
+            # What the mean shows and no single sample could: lines too weak
+            # per sample, and shoulders, which have no apex of their own
+            # (_mean_trace_features). Present in the included samples -- the
+            # mean they were seen on. Measured against the apices detection
+            # KEEPS: the union also holds the same resonance seen weakly in
+            # one or two samples, which the gate below drops, and such a weak
+            # apex at the same place is taken up rather than doubled.
+            _mean_corr = np.mean(corrected_2d[:, _incl], axis=1)
+            _mean_sig = _quiet_segment_stats(_mean_corr)[1]
+            _lw_mean = _trace_linewidth_points(_mean_corr, _mean_sig) or _lw_pts
             _strong = [c for c in cons_idx if detection_ref[c] >= min_height]
             _mean_only = set()
-            for _mi in _isolated_mean_apices(
-                    np.mean(corrected_2d[:, _incl], axis=1), _strong,
-                    _lw_pts, distance_in_points):
-                _same = [c for c in cons_idx
-                         if abs(c - _mi) <= distance_in_points]
+            _added = set()
+            _shoulders = set()
+            _same_reach = (FEATURE_SAME_LINE_LINEWIDTHS * _lw_mean
+                           if _lw_mean else distance_in_points)
+            _mean_raw = np.mean(corrected_2d[:, _incl] + baseline_2d[:, _incl],
+                                axis=1)
+            if mean_trace_lines:
+                _features = _mean_trace_features(_mean_raw, _strong, _lw_mean,
+                                                 noise_sigma=_mean_sig)
+            else:
+                # the reading from the samples: what the mean adds is only
+                # its isolated apices (ADR-057), taken up where the union
+                # has a weak apex within distance_in_points
+                _features = {i: LINE_APEX for i in _isolated_mean_apices(
+                    _mean_corr, _strong, _lw_pts, distance_in_points)}
+                _same_reach = distance_in_points
+            for _mi, _kind in _features.items():
+                _same = [c for c in cons_idx if abs(c - _mi) <= _same_reach]
                 if not _same:
                     cons_idx.append(_mi)
                     _same = [_mi]
+                    if mean_trace_lines:
+                        _added.add(_mi)
+                    if _kind == LINE_SHOULDER:
+                        _shoulders.add(_mi)
                 for _c in _same:
                     _mean_only.add(_c)
                     idx_to_presence[_c] = [s in _incl
                                            for s in range(n_samples)]
             if _mean_only:
-                print(f"   Mean-trace apices (isolated, >= {MEAN_MIN_SNR:g} sigma): "
+                print(f"   Mean-trace lines (apices and shoulders): "
                       f"{len(_mean_only)}")
             if cons_idx:
                 idx_arr = np.asarray(sorted(cons_idx), dtype=int)
+                # Edges between lines the samples showed are cut as before;
+                # an edge touching a line of the mean is drawn again on the
+                # mean, with the shoulder cut (_mean_window_edges). Cutting
+                # here too moved the DSS's edge toward its centre wherever a
+                # weak apex on its flank, dropped below, had been its
+                # neighbour: a third of its area, every amount up by half.
                 seps = separate_overlapping_peaks(
-                    detection_ref, idx_arr, ppm, noise_std=det_noise, method='auto',
-                    baseline_level=det_med)
+                    detection_ref, idx_arr, ppm, noise_std=det_noise,
+                    method='auto', baseline_level=det_med)
+                if _added:
+                    # on the trace the lines were found on, before the
+                    # baseline model: where lines crowd, SNIP took the
+                    # pedestal they stand on and the corrected trace grounded
+                    # their feet on their own apex (40 windows of 1 point)
+                    _on_mean = {pk['index']: pk for pk in separate_overlapping_peaks(
+                        _mean_raw, idx_arr, ppm, noise_std=_mean_sig,
+                        method='auto',
+                        baseline_level=_quiet_segment_stats(_mean_raw)[0],
+                        shoulder_cuts=True)}
+                    _mean_window_edges(seps, _on_mean, _added)
+                    for pk in seps:
+                        pk.update(
+                            start_ppm=float(ppm[pk['start_idx']]),
+                            end_ppm=float(ppm[pk['end_idx']]),
+                            width_ppm=float(abs(ppm[pk['end_idx']]
+                                                - ppm[pk['start_idx']])),
+                            left_valley_ppm=float(ppm[pk['left_valley_idx']]),
+                            right_valley_ppm=float(ppm[pk['right_valley_idx']]),
+                            cluster_lo_ppm=float(ppm[pk['cluster_lo']]),
+                            cluster_hi_ppm=float(ppm[pk['cluster_hi']]))
+                # A line the mean shows keeps its window though on the
+                # per-sample maximum it reads 0 high: a line 13 sigma on the
+                # mean is ~4 sigma there, inside the maximum's own noise --
+                # 90 of the 96 weak lines lost on the tube of 100 went that
+                # way.
                 separated_peaks = [
                     pk for pk in seps
                     if (detection_ref[pk['index']] >= min_height
                         or pk['index'] in _mean_only)
-                    and (pk['height'] > 0 or pk.get('n_cluster_peaks', 1) > 1)]
+                    and (pk['height'] > 0 or pk.get('n_cluster_peaks', 1) > 1
+                         or (mean_trace_lines and pk['index'] in _mean_only))]
+                # Which lines no sample would have given: said on the peak,
+                # for the analyst and for what downstream makes of them,
+                # and graded on the trace they were seen on.
+                for pk in separated_peaks:
+                    pk['found_on'] = (FOUND_ON_MEAN if pk['index'] in _added
+                                      else FOUND_ON_SAMPLES)
+                    pk['shoulder'] = pk['index'] in _shoulders
+                    if pk['found_on'] == FOUND_ON_MEAN:
+                        _grade_on_trace(pk, _mean_raw, ppm, _mean_sig,
+                                        _quiet_segment_stats(_mean_raw)[0],
+                                        _lw_mean)
                 _presence_full = idx_to_presence
             else:
                 separated_peaks = []
@@ -1465,7 +1771,10 @@ def detect_peaks(ppm, intensities, noise_std=None, min_snr=3.0,
             s, e = peak['start_idx'], peak['end_idx']
             if e > s:
                 ma = s + int(np.argmax(corrected_mean[s:e + 1]))
-                if float(corrected_mean[ma]) >= _mean_gate:
+                # a maximum on the window's edge is the neighbour's flank, not
+                # this line's top: a shoulder keeps the point it was found on
+                if (float(corrected_mean[ma]) >= _mean_gate
+                        and (s < ma < e or not mean_trace_lines)):
                     peak['index'] = int(ma)
                     peak['ppm'] = float(ppm[ma])
 
@@ -1649,4 +1958,9 @@ def as_app_peak(p) -> dict:
         'cluster_hi':       p.get('cluster_hi',       p.get('end_idx',   0)),
         'cluster_lo_ppm':   p.get('cluster_lo_ppm',   p.get('start_ppm', 0.0)),
         'cluster_hi_ppm':   p.get('cluster_hi_ppm',   p.get('end_ppm',   0.0)),
+        # 'mean_trace': a line only the mean of the samples shows (weak in
+        # each, or a shoulder with no apex of its own)
+        'found_on':         p.get('found_on', FOUND_ON_SAMPLES),
+        # a line with no apex of its own: a maximum of the curvature only
+        'shoulder':         bool(p.get('shoulder', False)),
     }
