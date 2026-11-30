@@ -1056,6 +1056,7 @@ class App(_PlotSettingsMixin, _GroupEditorMixin, _UpdateCheckMixin):
 
         if self.ppm is None or self.all_intensities is None:
             return
+        kept = self._kept_view()
 
         # If in visualization stage, use sample selection
         if self.active_stage == 'visualization':
@@ -1109,15 +1110,41 @@ class App(_PlotSettingsMixin, _GroupEditorMixin, _UpdateCheckMixin):
                                   self.group_colors, show_legend=self.show_legend.get(),
                                   settings=self.plot_settings)
 
-        self._apply_default_view(shown)
-        self.apply_axes_settings()
+        self._set_view(shown, kept)
         self.status_label.config(text=f"Showing data")
         self.canvas.draw()
 
-    def _apply_default_view(self, shown):
-        """Open on the internal standard up to the water, tall enough for
-        most peaks (plotting.spectrum.default_view). Limits set in Axes
-        Settings are applied after this and win."""
+    def _dataset_key(self):
+        return (id(self.ppm), id(self.all_intensities))
+
+    def _kept_view(self):
+        """The limits the operator is looking at, to keep across a redraw of
+        the same data; None when the data are new or no spectrum is drawn."""
+        if getattr(self, '_view_key', None) != self._dataset_key() or not self.ax.lines:
+            return None
+        return self.ax.get_xlim(), self.ax.get_ylim()
+
+    def _set_view(self, shown, kept):
+        """New data open on the standard up to the water (_default_view);
+        a redraw of the same data keeps the operator's zoom. Home on the
+        toolbar shows the whole spectrum. Limits set in Axes Settings are
+        applied after and win."""
+        whole = (self.ax.get_xlim(), self.ax.get_ylim())      # the plot autoscaled to all of it
+        target = kept if kept is not None else self._default_view(shown, whole)
+        self._view_key = self._dataset_key()
+        toolbar = getattr(self, 'toolbar', None)
+        if toolbar is not None:
+            toolbar.update()                  # a fresh history whose Home is ...
+            toolbar.push_current()            # ... the whole spectrum
+        self.ax.set_xlim(*target[0])
+        self.ax.set_ylim(*target[1])
+        self.apply_axes_settings()
+        if toolbar is not None:
+            toolbar.push_current()            # Back from a zoom returns here
+
+    def _default_view(self, shown, whole):
+        """The internal standard up to the water, tall enough for most peaks
+        (plotting.spectrum.default_view); the whole plot where it has none."""
         from processing.spectral_regions import DEFAULT_EXCLUDED_REGIONS, parse_regions
         pd = self.stages.get('peak_detection')
         try:
@@ -1129,13 +1156,7 @@ class App(_PlotSettingsMixin, _GroupEditorMixin, _UpdateCheckMixin):
         except (KeyError, AttributeError, ValueError, tk.TclError):
             standard = 0.0
         xlim, ylim = default_view(self.ppm, shown, excluded=excluded, standard_ppm=standard)
-        if xlim is not None:
-            self.ax.set_xlim(*xlim)
-        if ylim is not None:
-            self.ax.set_ylim(*ylim)
-        toolbar = getattr(self, 'toolbar', None)
-        if toolbar is not None:
-            toolbar.update()                 # Home returns to this view
+        return (xlim if xlim is not None else whole[0]), (ylim if ylim is not None else whole[1])
 
     # ── Visualizador 2D dedicado (estilo TopSpin) ─────────────────────────────
     # Canvas próprio sobreposto à área direita (padrão do j_resolve_stage):
