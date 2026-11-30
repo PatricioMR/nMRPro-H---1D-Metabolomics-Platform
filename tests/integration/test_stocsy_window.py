@@ -167,6 +167,39 @@ def test_clicking_the_signal_it_measured_shows_the_lines_it_integrated(root):
     w.win.destroy()
 
 
+def test_a_cascade_signal_shows_its_own_lines_not_its_centre(root):
+    """The cascade records one δ per signal, its centre. Ticking the peak
+    there showed a doublet as one line and a triplet as its middle one."""
+    from controllers.stocsy_analytes import AnalyteBrowser
+    from tests.unit.test_stocsy_analytes import _mets, _quant_rows, _study
+    rows = _quant_rows()
+    rows[0].update({'ppm': 4.10, '_multiplet_window': [4.08, 4.12], '_multiplicity': 'd',
+                    '_line_ppms': [4.10, 1.30], '_by_cascade': True})
+    an = _study()
+    w = _window(root, AnalyteBrowser(an, _mets(), rows, measure=detection_areas(an)))
+    own = w.browser.signals('MA')[_idx(w, 4.10)]['lines']
+    assert w.quant_view and w.sought_i == _idx(w, 4.10)
+    assert len(own) == 2 and sorted(w.ticked) == sorted(own)
+    assert 'the cascade fitted the whole listing' in w.sought_lbl.cget('text')
+    w.win.destroy()
+
+
+def test_a_heading_click_sorts_largest_first_then_reverses(root):
+    w = _window(root, _browser(quant=True))
+    names = lambda: [w.an_tree.item(k, 'text') for k in w.an_tree.get_children()]
+    w._sort_table(w.an_tree, '#0')
+    assert names() == sorted(names(), key=str.lower)
+    assert w.an_tree.heading('#0', 'text') == 'Analyte ▲'
+    w._sort_table(w.an_tree, '#0')
+    assert names() == sorted(names(), key=str.lower, reverse=True)
+    w._sort_table(w.sig_tree, 'snr')
+    kids = list(w.sig_tree.get_children())
+    assert 'ref' in w.sig_tree.item(kids[0], 'tags')          # the reference keeps the top
+    w._fill_analytes()                                          # the order survives a refill
+    assert names() == sorted(names(), key=str.lower, reverse=True)
+    w.win.destroy()
+
+
 def test_the_window_is_the_annotation_tolerance_around_the_pattern(root):
     w = _window(root, tolerance_ppm=0.04)
     _click_signal(w, root, 4.10)                                      # lines 4.095 and 4.105
@@ -792,15 +825,19 @@ def test_ctrl_1_with_other_lines_ticked_saves_them_as_the_signal(root, monkeypat
 
 
 def test_the_window_says_the_quality_keys_where_it_can_mark(root, monkeypatch):
+    def header_texts(win):
+        out, todo = [], list(win.title_lbl.master.winfo_children())
+        while todo:
+            c = todo.pop()
+            todo += c.winfo_children()
+            if isinstance(c, tk.ttk.Label):
+                out.append(c.cget('text'))
+        return out
     w, *_ = _editable(root, monkeypatch)
-    texts = [c.cget('text') for c in w.title_lbl.master.winfo_children()
-             if isinstance(c, tk.ttk.Label)]
-    assert any('Ctrl+1' in t and 'Ctrl+3' in t and 'Annotation Results' in t for t in texts)
+    assert any('Ctrl+1/2/3' in t and 'Good' in t and 'Poor' in t for t in header_texts(w))
     w.win.destroy()
     w2 = _window(root)                                       # read-only: nothing to mark
-    texts = [c.cget('text') for c in w2.title_lbl.master.winfo_children()
-             if isinstance(c, tk.ttk.Label)]
-    assert not any('Ctrl+1' in t for t in texts)
+    assert not any('Ctrl+1' in t for t in header_texts(w2))
     w2.win.destroy()
 
 

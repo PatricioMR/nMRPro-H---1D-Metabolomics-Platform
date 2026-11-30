@@ -256,17 +256,9 @@ class RPMethodWindow:
     def _sort(tree, col):
         """Sort the rows on a column, numbers as numbers; a second click on
         the same column reverses."""
-        def key(v):
-            t = str(v).replace('%', '').replace('+', '').strip()
-            try:
-                return (0, abs(float(t)) if col in ('delta', 'dj') else float(t))
-            except ValueError:
-                return (1, t.lower())
-        items = [(key(tree.set(k, col)), k) for k in tree.get_children('')]
+        from gui.utils.tree_sort import sort_tree
         rev = getattr(tree, '_sorted', None) == col
-        items.sort(reverse=rev)
-        for i, (_v, k) in enumerate(items):
-            tree.move(k, '', i)
+        sort_tree(tree, col, rev, absolute=col in ('delta', 'dj'))
         tree._sorted = None if rev else col
 
     # ── Computing and drawing ─────────────────────────────────────────────

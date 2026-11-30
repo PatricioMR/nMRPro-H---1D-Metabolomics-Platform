@@ -51,6 +51,7 @@ from controllers.analysis_defaults import ANNOTATION
 from controllers.stocsy_analytes import AnalyteBrowser
 from controllers.stocsy_controller import NOISE_FLOOR_FACTOR
 from processing.stocsy import TRACE_FOLLOW_PPM
+from gui.utils.tree_sort import mark_headings, next_order, sort_tree
 from gui.utils.verified_dot import with_mark
 from gui.utils.quality_palette import (
     QUALITY_LABEL, SIGNAL_AVERAGE, SIGNAL_GOOD, SIGNAL_POOR, tier_from_annotation_quality)
@@ -163,6 +164,7 @@ class StocsyWindow:
         self.ref_row, self.sig_rows, self.cand_rows = None, [], []
         self.ref_why = ''                          # why the reference has no areas
         self._sort = None
+        self._orders, self._titles, self._text_cols = {}, {}, {}   # sortable tables
         self._sync = False
         self._view_ranks = []
         self.win = tk.Toplevel(parent)
@@ -260,6 +262,8 @@ class StocsyWindow:
                            ('r', 'mean r', 46, tk.CENTER)):
             self.an_tree.heading(c, text=t)
             self.an_tree.column(c, width=w, anchor=a, stretch=(c == '#0'))
+        self._sortable(self.an_tree, {'#0': 'Analyte', 'dots': '', 'found': 'Found',
+                                      'pairs': 'Pairs', 'r': 'mean r'}, text_cols=('#0',))
         sb = ttk.Scrollbar(tf, command=self.an_tree.yview)
         self.an_tree.config(yscrollcommand=sb.set)
         self.an_tree.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
@@ -268,9 +272,9 @@ class StocsyWindow:
         self.an_tree.bind('<<TreeviewSelect>>', lambda _e: self._on_analyte())
         tk.Label(af, justify=tk.LEFT, wraplength=300, fg='#555555', anchor='w',
                  font=('Arial', 8),
-                 text=('Found = signals matched / signals listed. Pairs = pairs of '
-                       f'its anchor peaks that co-vary ({self.browser.lift_rule()}): '
-                       'the evidence that raises a confidence dot.')).pack(fill=tk.X)
+                 text=('Found = signals matched / listed. Pairs = anchor pairs that '
+                       f'co-vary; {self.browser.lift_rule()} raise a dot. '
+                       'Click a heading to sort.')).pack(fill=tk.X)
         ttk.Button(af, text='No analyte — browse peaks',
                    command=self._no_analyte).pack(fill=tk.X, pady=(4, 0))
 
@@ -306,47 +310,47 @@ class StocsyWindow:
         hdr.pack(fill=tk.X)
         self.title_lbl = ttk.Label(hdr, text='', font=('Arial', 12, 'bold'))
         self.title_lbl.grid(row=0, column=0, columnspan=8, sticky=tk.W)
+        # The two lines wrap with the window: unwrapped, a long one widened
+        # the header and pushed the controls past the window's edge.
         self.ref_lbl = ttk.Label(hdr, text='', foreground=_REF, font=('Arial', 10))
-        self.ref_lbl.grid(row=1, column=0, columnspan=8, sticky=tk.W)
+        self.ref_lbl.grid(row=1, column=0, sticky=tk.W)
         self.sought_lbl = ttk.Label(hdr, text='', foreground=_SOUGHT, font=('Arial', 10))
-        self.sought_lbl.grid(row=2, column=0, columnspan=8, sticky=tk.W)
-        ttk.Label(hdr, text='Window ±').grid(row=3, column=0, sticky=tk.E, pady=3)
+        self.sought_lbl.grid(row=2, column=0, sticky=tk.W)
+        hdr.columnconfigure(0, weight=1)
+        for lbl in (self.title_lbl, self.ref_lbl, self.sought_lbl):
+            lbl.config(wraplength=700)
+        hdr.bind('<Configure>', lambda e: [
+            lbl.config(wraplength=max(e.width - 10, 200))
+            for lbl in (self.title_lbl, self.ref_lbl, self.sought_lbl)])
+        row = ttk.Frame(hdr)
+        row.grid(row=3, column=0, sticky=tk.W, pady=3)
+        ttk.Label(row, text='Window ±').pack(side=tk.LEFT)
         self.hw_var = tk.StringVar(value=f'{self.tolerance:g}')
-        hw = ttk.Spinbox(hdr, from_=0.02, to=2.0, increment=0.01, width=5,
+        hw = ttk.Spinbox(row, from_=0.02, to=2.0, increment=0.01, width=5,
                          textvariable=self.hw_var, command=self._rebuild)
-        hw.grid(row=3, column=1, padx=2)
+        hw.pack(side=tk.LEFT, padx=2)
         hw.bind('<Return>', lambda _e: self._rebuild())
-        ttk.Label(hdr, text='ppm').grid(row=3, column=2, padx=(0, 14))
-        ttk.Label(hdr, text='Groups').grid(row=3, column=3, padx=2)
+        ttk.Label(row, text='ppm').pack(side=tk.LEFT, padx=(0, 14))
+        ttk.Label(row, text='Samples').pack(side=tk.LEFT, padx=2)
         self.group_var = tk.StringVar(value=_ALL)
-        self.group_cb = ttk.Combobox(hdr, textvariable=self.group_var, width=18,
+        self.group_cb = ttk.Combobox(row, textvariable=self.group_var, width=14,
                                      values=[_ALL] + self.an.group_names(), state='readonly')
-        self.group_cb.grid(row=3, column=4, padx=(0, 10))
+        self.group_cb.pack(side=tk.LEFT, padx=(0, 14))
         self.group_cb.bind('<<ComboboxSelected>>', lambda _e: self._draw_spectrum())
-        ttk.Label(hdr, text='(the spectrum below: the mean of these samples, r over them)',
-                  foreground='#777777', font=('Arial', 8)).grid(row=3, column=5, padx=4)
         self.color_var = tk.BooleanVar(value=True)
-        col = ttk.Frame(hdr)
-        col.grid(row=4, column=0, columnspan=4, sticky=tk.W)
-        ttk.Checkbutton(col, text='Colour the spectrum by r to the reference, peaks followed ±',
-                        variable=self.color_var, command=self._draw_spectrum
-                        ).pack(side=tk.LEFT)
+        ttk.Checkbutton(row, text='Colour by r · follow ±', variable=self.color_var,
+                        command=self._draw_spectrum).pack(side=tk.LEFT)
         self.follow_var = tk.StringVar(value=f'{1000 * self.an.follow_ppm:g}')
-        fw = ttk.Spinbox(col, from_=0, to=_FOLLOW_MAX_MPPM, increment=1, width=4,
+        fw = ttk.Spinbox(row, from_=0, to=_FOLLOW_MAX_MPPM, increment=1, width=4,
                          textvariable=self.follow_var, command=self._on_follow)
         fw.pack(side=tk.LEFT)
         fw.bind('<Return>', lambda _e: self._on_follow())
         fw.bind('<FocusOut>', lambda _e: self._on_follow())
-        ttk.Label(col, text='mppm between samples').pack(side=tk.LEFT, padx=(2, 0))
-        ttk.Label(col, foreground='#777777', font=('Arial', 8), text=(
-            f'  ({1000 * TRACE_FOLLOW_PPM:g} measured best; wider follows peaks that move with '
-            'pH, and may reach a neighbour)')).pack(side=tk.LEFT)
+        ttk.Label(row, text=f'mppm (best {1000 * TRACE_FOLLOW_PPM:g})').pack(side=tk.LEFT, padx=(2, 0))
         if self.editor is not None:
-            ttk.Label(hdr, foreground='#0044cc', font=('Arial', 9, 'bold'), text=(
-                f"Quality of the signal read:  Ctrl+1 {QUALITY_LABEL[SIGNAL_GOOD]}  ·  "
-                f"Ctrl+2 {QUALITY_LABEL[SIGNAL_AVERAGE]}  ·  Ctrl+3 {QUALITY_LABEL[SIGNAL_POOR]}"
-                "  —  the same mark as in the Annotation Results")
-                      ).grid(row=4, column=4, columnspan=4, sticky=tk.W, padx=(10, 0))
+            ttk.Label(row, foreground='#0044cc', font=('Arial', 9, 'bold'), text=(
+                f"Ctrl+1/2/3: {QUALITY_LABEL[SIGNAL_GOOD]} / {QUALITY_LABEL[SIGNAL_AVERAGE]}"
+                f" / {QUALITY_LABEL[SIGNAL_POOR]}")).pack(side=tk.LEFT, padx=(14, 0))
 
         split = ttk.PanedWindow(right, orient=tk.VERTICAL)
         split.pack(fill=tk.BOTH, expand=True, pady=(2, 0))
@@ -399,46 +403,51 @@ class StocsyWindow:
         tree.tag_configure('weak', foreground='#999999')
         return tree
 
+    def _sortable(self, tree, titles, *, text_cols=()):
+        """Clicking a heading of ``tree`` sorts it: largest first, again for
+        the reverse (``text_cols`` A to Z first)."""
+        self._titles[tree], self._text_cols[tree] = dict(titles), set(text_cols)
+        for col in titles:
+            tree.heading(col, command=lambda c=col, t=tree: self._sort_table(t, c))
+
+    def _sort_table(self, tree, col):
+        self._orders[tree] = next_order(self._orders.get(tree), col,
+                                        text=col in self._text_cols[tree])
+        self._resort(tree)
+
+    def _resort(self, tree):
+        """The table's clicked order, kept through a refill; the reference
+        row stays on top."""
+        order = self._orders.get(tree)
+        mark_headings(tree, self._titles[tree], order)
+        if order:
+            pinned = [k for k in tree.get_children('')
+                      if k == '-' or 'ref' in tree.item(k, 'tags')]
+            sort_tree(tree, order[0], order[1], pinned=pinned)
+
     def _build_signals_tab(self):
         fr = self._tab('Analyte signals',
-                       'The signals the analyte\'s listing expects. The one the quantification measured is '
-                       'marked ◉ in red: the reference is what it measured there, its per-sample areas and the '
-                       'H it divided them by, and every signal is set against it. Click it to see the region '
-                       'and the lines the quantification integrated; click another to read its lines (▶, blue) '
-                       'in the next tab -- one not detected too: the peaks around where it is listed. '
-                       'Double-click a signal to use it as the reference instead, the ◉ one to go back. The '
-                       'arrow keys move through the list; Ctrl+1 / 2 / 3 mark the signal read Good / Average / '
-                       'Poor, as in the Annotation Results (Good with other lines ticked saves them as its '
-                       'lines); right-click takes a signal to the Annotation Results. A multiplet is its lines '
-                       'added up; ✎ = lines chosen '
-                       'by hand. Δδ and ΔJ are the annotation\'s: how far the signal stands from its listing '
-                       'and how far its splitting is from the listed J. '
-                       'Quant. diff = the typical difference, per sample, between what the signal '
-                       'quantifies (area ÷ H) and what the reference quantifies: 0 means the same '
-                       'quantification in every sample.')
+                       '◉ = reference (what the quantification measured) · click: read its lines (▶) · '
+                       'double-click: make it the reference · right-click: Annotation Results · '
+                       'Quant. diff 0 % = same amount as the reference in every sample.')
         self.sig_tree = self._tree(fr, (
             ('mark', 'Ref', 34), ('db', 'δ listed', 66), ('ppm', 'δ found', 66),
             ('dd', 'Δδ (ppm)', 64), ('dj', 'ΔJ (Hz)', 58), ('h', 'H', 34),
             ('type', 'Type', 46), ('lines', 'Lines', 42), ('q', 'Annotation', 72),
             ('snr', 'SNR', 50), ('r', 'r to ref.', 60), ('ratio', 'Ratio to ref.', 76),
             ('dq', 'Quant. diff (%)', 92), ('why', 'Note', 160)), 8)
+        self._sortable(self.sig_tree, {
+            c: self.sig_tree.heading(c, 'text') for c in self.sig_tree['columns']},
+            text_cols=('mark', 'type', 'q', 'why'))
         self.sig_tree.bind('<<TreeviewSelect>>', lambda _e: self._on_sig_select())
         self.sig_tree.bind('<Double-1>', lambda _e: self._ref_from_signal())
         self.sig_tree.bind('<Button-3>', self._sig_menu)
 
     def _build_window_tab(self):
         fr = self._tab('Lines of the signal',
-                       'Every detected peak in the window around the signal, read as a possible line of it. '
-                       'Line share = the part of the signal\'s pattern that line holds, as the quantification '
-                       'weighs it (binomial by line count, a quartet 1:3:3:1; a measured pattern\'s own heights; '
-                       '— when the peak stands on no predicted line); on the first row, the part the ticked '
-                       'lines hold, which must reach 75% for the quantification to scale them to the whole '
-                       'signal. Expected ratio = what the reference predicts for that H; a line of the analyte '
-                       'has r near 1, its ratio near the expected one and a small spread; another compound\'s '
-                       'line does not. The first row is the signal the ticked lines make, whole. Click "In '
-                       'signal" (or double-click, or Space) to tick or untick a peak; the numbers follow. Click '
-                       'a heading to sort. Right-click a peak to see it in the Signal List: a signal split or '
-                       'added there appears here at once.')
+                       'A line of the analyte: r ≈ 1, ratio ≈ expected, small spread. Line share = its part '
+                       'of the pattern; the ticked lines need ≥ 75 %. Double-click or Space: tick · '
+                       'right-click: Signal List.')
         self.win_tree = self._tree(fr, [(c, t, w) for c, t, w, _k in _WIN_COLS], 10)
         for cid, title, _w, key in _WIN_COLS:
             if key is not None:
@@ -455,24 +464,23 @@ class StocsyWindow:
         bf.pack(fill=tk.X, pady=(4, 0))
         ttk.Button(bf, text='Tick / untick',
                    command=self._toggle_selected).pack(side=tk.LEFT)
-        self.btn_save_lines = ttk.Button(bf, text='Save the ticked lines as this signal…',
+        self.btn_save_lines = ttk.Button(bf, text='Save ticked lines…',
                                          command=self._save_lines)
-        self.btn_save_lines.pack(side=tk.LEFT, padx=6)
-        self.btn_restore_lines = ttk.Button(bf, text="Restore the annotation's lines",
+        self.btn_save_lines.pack(side=tk.LEFT, padx=4)
+        self.btn_restore_lines = ttk.Button(bf, text='Restore lines',
                                             command=self._restore_lines)
         self.btn_restore_lines.pack(side=tk.LEFT)
-        ttk.Button(bf, text='Use the selected peak as reference',
-                   command=self._ref_from_candidate).pack(side=tk.LEFT, padx=6)
-        ttk.Button(bf, text='Search around the selected peak',
+        ttk.Button(bf, text='Peak as reference',
+                   command=self._ref_from_candidate).pack(side=tk.LEFT, padx=4)
+        ttk.Button(bf, text='Search around peak',
                    command=self._sought_from_candidate).pack(side=tk.LEFT)
-        ttk.Button(bf, text='Export this table (CSV)…',
-                   command=self._export).pack(side=tk.LEFT)
+        ttk.Button(bf, text='Export CSV…',
+                   command=self._export).pack(side=tk.LEFT, padx=4)
 
     def _build_values_tab(self):
         fr = self._tab('Values per sample',
-                       'The numbers behind the table: the reference and each candidate in every sample. '
-                       '"Area ÷ H" divides each by its H: the candidate that is the sought signal then '
-                       'reads the same as the reference in every sample.')
+                       'Reference and candidates per sample. In Area ÷ H, the right line reads like '
+                       'the reference.')
         top = ttk.Frame(fr)
         top.pack(fill=tk.X)
         self.per_var = tk.StringVar(value='area')
@@ -484,9 +492,8 @@ class StocsyWindow:
 
     def _build_variation_tab(self):
         fr = self._tab('Variation across samples',
-                       'Area ÷ H of each signal in every sample, samples grouped. Lines on top of one another '
-                       'quantify the same. Black: the reference. Without an analyte: the nearest candidates. '
-                       'Dashed red: the peak selected in the table or the spectrum.')
+                       'Area ÷ H per sample, by group: overlapping lines = same amount. Black: reference · '
+                       'dashed red: selected peak.')
         self.fig_var = Figure(figsize=(9.5, 3.2))
         self.cv_var = FigureCanvasTkAgg(self.fig_var, master=fr)
         self.cv_var.get_tk_widget().pack(fill=tk.BOTH, expand=True)
@@ -494,8 +501,7 @@ class StocsyWindow:
 
     def _build_matrix_tab(self):
         fr = self._tab('Correlation among signals',
-                       'r between the analyte\'s signals (without an analyte: the reference and its nearest '
-                       'candidates). Bold: p < 0.05.')
+                       'r between the analyte\'s signals. Bold: p < 0.05.')
         self.fig_mat = Figure(figsize=(6.0, 3.6))
         self.cv_mat = FigureCanvasTkAgg(self.fig_mat, master=fr)
         self.cv_mat.get_tk_widget().pack(fill=tk.BOTH, expand=True)
@@ -606,8 +612,13 @@ class StocsyWindow:
         lo, hi = (sorted(float(v) for v in win) if win and len(win) == 2
                   else (at - self._hw(), at + self._hw()))
         self.hw_var.set(f'{max(hi - at, at - lo) + self.tolerance / 10:.3f}')
-        lines = [float(x) for x in row.get('_line_ppms') or () if lo <= float(x) <= hi]
-        self.ticked = [int(p['rank']) for p in peaks_at(lines, self.an.peaks)]
+        # The cascade records one δ per signal, its centre: it fitted the
+        # whole listing in the window, not lines one by one. Its centre ticked
+        # alone showed a triplet as its middle line, 50% of the pattern. The
+        # signal's own lines (set by _set_sought) are what it measured there.
+        if not row.get('_by_cascade'):
+            lines = [float(x) for x in row.get('_line_ppms') or () if lo <= float(x) <= hi]
+            self.ticked = [int(p['rank']) for p in peaks_at(lines, self.an.peaks)]
         self.quant_view = True
         return True
 
@@ -636,6 +647,7 @@ class StocsyWindow:
                 '', tk.END, iid='-', tags=('unq',),
                 text=('No annotation here: pick the peaks in the spectrum.'
                       if not self.browser.has_annotation else 'No analyte matches.'))
+        self._resort(self.an_tree)
         if keep is not None and self.an_tree.exists(str(keep)):
             self._quietly(lambda: (self.an_tree.selection_set(str(keep)),
                                    self.an_tree.focus(str(keep))))
@@ -752,37 +764,35 @@ class StocsyWindow:
         if self.ref.kind == 'quant':
             row = self.browser.quantification(self.met_id) or {}
             win = row.get('_multiplet_window')
-            lines = ', '.join(f'{float(x):.3f}' for x in row.get('_line_ppms') or ())
             self.ref_lbl.config(text=(
-                f"◉ Reference: what the quantification measured — {row.get('_integ_mode') or '?'}, "
+                f"◉ Reference = what the quantification measured: {row.get('_integ_mode') or '?'}, "
                 f"{row.get('_multiplicity') or '?'} δ {float(row.get('ppm') or np.nan):.3f}, "
                 f"{_h(self.ref.protons)} H"
-                + (f", window {min(win):.3f}–{max(win):.3f} ppm" if win and len(win) == 2 else '')
-                + (f", lines {lines}" if lines else '')
-                + '; its per-sample areas as reported'))
+                + (f", window {min(win):.3f}–{max(win):.3f} ppm" if win and len(win) == 2 else '')))
         else:
-            src = 'from the listing' if self.met_id else 'assumed 1'
-            self.ref_lbl.config(text=f"◉ Reference: {self.ref.label}  ·  {_h(self.ref.protons)} H ({src})")
+            src = '' if self.met_id else ' (assumed 1)'
+            self.ref_lbl.config(text=f"◉ Reference: {self.ref.label} · {_h(self.ref.protons)} H{src}")
         s = self.sought_sig
         if s is None:
             self.sought_lbl.config(text='▶ Signal read: none')
             return
         n = sum(1 for r in self.cand_rows if r['kind'] == 'peak')
         share = self._ticked_share()
-        src = 'from the listing' if self.met_id else 'assumed 1'
+        src = '' if self.met_id else ' (assumed 1)'
         at = s['ppm'] if np.isfinite(s['ppm']) else s['db_ppm']
         self.sought_lbl.config(text=(
-            f"▶ Signal read: {s['type'] or 'peak'} δ {at:.3f}  ·  {_h(s['protons'])} H ({src})  ·  "
-            f"{len(self.ticked)} of {n} peaks within ±{self._hw():g} ppm ticked"
-            + (f", {100 * share:.0f}% of its pattern" if share is not None else '')
-            + (f" — under {100 * MIN_TRUSTED_CAPTURE:.0f}%, the quantification does not scale "
-               "it to the whole signal" if share is not None and share < MIN_TRUSTED_CAPTURE else '')
-            + ('  ·  ticked: the lines the quantification integrated' if self.quant_view else '')
-            + (f"  ·  complex multiplet: every peak in {s['region'][1]:.3f}–{s['region'][0]:.3f} ppm "
-               "(shaded) is a line" if s.get('region') else '')
-            + ('  ·  ✎ lines chosen by hand' if s.get('manual') else '')
-            + ('  ·  saved here: run the Quantification again to measure it'
-               if self.met_id in self.changed else '')))
+            f"▶ Signal read: {s['type'] or 'peak'} δ {at:.3f} · {_h(s['protons'])} H{src} · "
+            f"{len(self.ticked)}/{n} peaks ticked"
+            + (f" = {100 * share:.0f}% of the pattern" if share is not None else '')
+            + (f" (under {100 * MIN_TRUSTED_CAPTURE:.0f}%: not scaled to the whole signal)"
+               if share is not None and share < MIN_TRUSTED_CAPTURE else '')
+            + (('; the signal\'s lines (the cascade fitted the whole listing)'
+                if (self.browser.quantification(self.met_id) or {}).get('_by_cascade')
+                else '; the lines the quantification integrated')
+               if self.quant_view else '')
+            + (' · complex multiplet: every shaded peak is a line' if s.get('region') else '')
+            + (' · ✎ lines chosen by hand' if s.get('manual') else '')
+            + (' · saved: run the Quantification again' if self.met_id in self.changed else '')))
 
     def _ticked_share(self):
         """The part of the signal's pattern the ticked lines hold."""
@@ -831,6 +841,7 @@ class StocsyWindow:
                 len(s['lines']) or '—', _quality(s), _f(s['snr'], '.0f'),
                 _f(row['r'], '+.2f') if row and not row['is_ref'] else '—',
                 _f(row['ratio']) if row else '—', _diff(row) if row else '—', note))
+        self._resort(tree)
         self._select_signal()
 
     def _signal_order(self, qi, rows):
@@ -1298,9 +1309,8 @@ class StocsyWindow:
             ax.axvline(self.an.ppm_of(self.focus), color='black', lw=0.8, ls=':')
         scope = (f'all {basis.n} samples' if group is None
                  else f'group {group}: mean and r of its {basis.n} samples')
-        ax.set_title(f'{scope}, |r| ≥ {crit:.2f} significant · red ▼ reference lines · '
-                     'blue ▼ ticked lines of the signal read · grey ▼ other peaks · '
-                     'click a peak to see its numbers', fontsize=7, pad=14)
+        ax.set_title(f'{scope} · |r| ≥ {crit:.2f} significant · ▼ red reference, '
+                     'blue ticked, grey other', fontsize=7, pad=14)
         self.cv_spec.draw_idle()
 
     def _on_spec_click(self, event):
