@@ -109,6 +109,24 @@ class TestTheStandard:
                                          local_baseline=False)
         assert areas[1] == pytest.approx(2 * areas[0], rel=1e-3)
 
+    def test_a_mean_trace_shoulder_does_not_shorten_its_window(self):
+        """The standard's copies, a few mppm apart after alignment, average
+        to a flank the mean trace reads as a shoulder. Taken as a neighbour,
+        it cut the DSS window to a third, and every concentration came out
+        x2.9."""
+        from gui.stages._quant_adapter import standard_window
+        from processing.peak_detection import FOUND_ON_MEAN, FOUND_ON_SAMPLES
+        ref = {'rank': 1, 'ppm': 0.0}
+        lw = 0.001
+        alone = standard_window(ref, lw, [])
+        ghost = {'rank': 2, 'ppm': -0.0038, 'found_on': FOUND_ON_MEAN,
+                 'shoulder': True}
+        assert standard_window(ref, lw, [ghost]) == alone
+        for real in ({**ghost, 'found_on': FOUND_ON_SAMPLES},
+                     {**ghost, 'shoulder': False}):
+            lo, hi = standard_window(ref, lw, [real])
+            assert hi - lo == pytest.approx(0.0038)
+
     def test_no_reference_peak_is_no_standard(self):
         assert standard_areas_from_peak(None, np.linspace(0, 1, 10),
                                         np.zeros((10, 2))) == {}

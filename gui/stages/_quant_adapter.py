@@ -272,6 +272,25 @@ def build_candidates(metabolites, peaks_by_rank, *, quality_marks=None,
     return out
 
 
+def _standard_neighbours(ref_peak, other_peaks):
+    """The detected peaks that may bound the standard's window.
+
+    A shoulder found only on the mean trace is not one. The rigid alignment
+    moves the standard a few mppm in each sample, and the mean of those
+    copies has a flank that the curvature reads as a shoulder. On the GISSMO
+    composition bench at 600 MHz (tube of 50, composition 202), the per-sample
+    DSS apices lay between -4.4 and +2.3 mppm. The mean grew a "shoulder" at
+    -3.8 mppm with SNR 510, and the window shrank to +/-1.9 mppm. The DSS area
+    fell from 45,000 to 13,000, and every concentration of the study came out
+    x2.9. No single spectrum holds that line.
+    """
+    from processing.peak_detection import FOUND_ON_MEAN
+    rank = ref_peak.get('rank')
+    return [p for p in (other_peaks or ())
+            if p.get('rank') != rank and p.get('ppm') is not None
+            and not (p.get('found_on') == FOUND_ON_MEAN and p.get('shoulder'))]
+
+
 def standard_window(ref_peak, linewidth_ppm=None, other_peaks=()):
     """A window centred on the standard, not one bounded by its neighbours.
 
@@ -302,10 +321,8 @@ def standard_window(ref_peak, linewidth_ppm=None, other_peaks=()):
     if lw <= 0:
         lw = abs(float(ref_peak.get('width_ppm', 0.0) or 0.0)) or 0.006
     half = 5.0 * lw
-    rank = ref_peak.get('rank')
-    gaps = [abs(float(p.get('ppm', apex)) - apex)
-            for p in (other_peaks or ())
-            if p.get('rank') != rank and p.get('ppm') is not None]
+    gaps = [abs(float(p['ppm']) - apex)
+            for p in _standard_neighbours(ref_peak, other_peaks)]
     gaps = [g for g in gaps if g > 0]
     if gaps:
         half = min(half, min(gaps) / 2.0)
@@ -329,8 +346,8 @@ def standard_areas_from_peak(ref_peak, ppm, intensities, *,
     if arr.ndim == 1:
         arr = arr.reshape(-1, 1)
     anchors = (baseline_anchors(
-        lo, hi, [ref_peak.get('ppm')] + [q.get('ppm') for q in other_peaks
-                                         or ()],
+        lo, hi, [ref_peak.get('ppm')] + [q['ppm'] for q in _standard_neighbours(
+            ref_peak, other_peaks)],
         linewidth_ppm, trace=(ppm, arr.mean(axis=1)))
         if local_baseline and linewidth_ppm else None)
     # Corrected for what the window leaves outside, the same way an analyte's
