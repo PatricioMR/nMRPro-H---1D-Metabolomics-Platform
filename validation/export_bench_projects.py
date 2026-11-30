@@ -30,7 +30,7 @@ import numpy as np
 
 from data import project_file
 from processing.baseline_model import BaselineModel
-from processing.spectral_regions import format_regions
+from processing.spectral_regions import WATER_REGION, format_regions
 from validation import mixture_bench as mb
 from validation.crowded_bench import panel
 from validation.fresh_run import defaults, prepare, quantify_prepared
@@ -109,6 +109,7 @@ def project_state(prep, rows, ppm, field_mhz, overrides=None) -> dict:
             'detect_shoulders': bool(d['detect_shoulders']),
             'shoulder_k_var': d['shoulder_k'],
             'min_group_presence_var': d['min_group_presence'],
+            'two_readings': bool(d['two_readings']),
         },
         'ann': {
             'db_path': mb.DB_DEFAULT,
@@ -118,8 +119,8 @@ def project_state(prep, rows, ppm, field_mhz, overrides=None) -> dict:
             'spectrometer_mhz': f'{field_mhz:g}',
             'align': False,
             'exclude_water': True,
-            'water_lo': 4.7,
-            'water_hi': 4.9,
+            'water_lo': WATER_REGION[0],
+            'water_hi': WATER_REGION[1],
             'internal_library_mode': 'Metabolomics (default)',
             'lipid_solvent': None,
             'annotation_params': dict(prep['params']) if prep['params'] else None,
@@ -153,7 +154,8 @@ def project_state(prep, rows, ppm, field_mhz, overrides=None) -> dict:
             'cascade': d['cascade'],
             'joint_fit': d['joint_fit'],
             'max_disagreement': d['max_disagreement_pct'],
-            'j_resolve': False,
+            # the app's 'Split shared windows' (deconv_var), saved under its old key
+            'j_resolve': bool(d['split_shared']),
             'ext_is': False,
             'ext_is_indices': [],
             'ref_ppm': str(mb.STANDARD_PPM),
