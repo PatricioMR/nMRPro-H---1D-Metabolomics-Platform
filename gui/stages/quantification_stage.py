@@ -18,7 +18,7 @@ CV         : calculated within each group independently.
 Split into focused modules:
   _quant_helpers.py      — standalone helper functions + _STD_PRESETS
   _quant_visualization.py — _QuantVisMixin  (detail plots / tooltips)
-  _quant_computation.py  — _QuantCompMixin  (_run, VIP, update, export)
+  _quant_computation.py  — _QuantCompMixin  (_run, ANOVA, update, export)
 """
 import tkinter as tk
 
@@ -36,6 +36,7 @@ from ._quant_helpers import _STD_PRESETS
 from ._quant_visualization import _QuantVisMixin
 from ._quant_computation import _QuantCompMixin
 from gui.utils.verified_dot import with_mark
+from processing.group_contrast import q_text
 
 
 class QuantificationStage(BaseStage, _QuantVisMixin, _QuantCompMixin):
@@ -634,7 +635,7 @@ class QuantificationStage(BaseStage, _QuantVisMixin, _QuantCompMixin):
                    ).pack(side=tk.LEFT)
 
         cols = ('peak_num', 'metabolite', 'ppm', 'conc_mm',
-                'raw_area', 'snr', 'vip_score', 'status')
+                'raw_area', 'snr', 'anova', 'status')
         self._tree = ttk.Treeview(top, columns=cols, show='headings',
                                    selectmode='browse')
         for cid, hd, w in [
@@ -644,7 +645,7 @@ class QuantificationStage(BaseStage, _QuantVisMixin, _QuantCompMixin):
             ('conc_mm',     'Mean Conc (mM)', 110),
             ('raw_area',    'Mean Area',        90),
             ('snr',         'SNR (group)',  80),
-            ('vip_score',   'VIP',              55),
+            ('anova',       'ANOVA q',          70),
             ('status',      'Quality',          70),
         ]:
             self._tree.heading(cid, text=hd,
@@ -759,9 +760,11 @@ class QuantificationStage(BaseStage, _QuantVisMixin, _QuantCompMixin):
             _conc_hdr = ('Mean Conc (mM)' if _norm in ('IS', 'IS+PQN')
                          else 'Mean Area %'  if _norm == 'Total'
                          else 'Mean Area (a.u.)')
+        _qs = self._group_contrast()
         labels = {'peak_num': '#', 'metabolite': 'Metabolite', 'ppm': 'PPM',
                   'conc_mm': _conc_hdr, 'raw_area': 'Mean Area',
-                  'snr': 'SNR (group)', 'vip_score': 'VIP', 'status': 'Conf'}
+                  'snr': 'SNR (group)', 'anova': 'ANOVA q',
+                  'status': 'Conf'}
         for cid, lbl in labels.items():
             arrow = (' ▲' if not self._sort_rev else ' ▼') \
                     if cid == self._sort_col else ''
@@ -771,6 +774,9 @@ class QuantificationStage(BaseStage, _QuantVisMixin, _QuantCompMixin):
         q = q.get().strip().lower() if q else ''
 
         def _sort_key(r):
+            if self._sort_col == 'anova':
+                q = _qs.get(id(r))
+                return -q if q is not None and np.isfinite(q) else float('-inf')
             v = r.get(self._sort_col, 0) or 0
             if self._sort_col == 'metabolite':
                 return str(v).lower()
@@ -804,8 +810,7 @@ class QuantificationStage(BaseStage, _QuantVisMixin, _QuantCompMixin):
                 conf_tag = f'conf{_conf}'
             peak_rank = r.get('_peak', {})
             peak_rank = peak_rank.get('rank', '–') if peak_rank else '–'
-            vip = r.get('vip_score', float('nan'))
-            vip_s = f'{vip:.2f}' if np.isfinite(vip) else '—'
+            anova_s = q_text(_qs.get(id(r)))
             _mw_r = r.get('_multiplet_window')
             _im_r = r.get('_integ_mode', '')
             if _im_r in ('Multiplet', 'Cascade') and _mw_r and _mw_r[0] is not None:
@@ -830,7 +835,7 @@ class QuantificationStage(BaseStage, _QuantVisMixin, _QuantCompMixin):
                             conc_s,
                             f'{area:.4e}',
                             f'{snr:.1f}',
-                            vip_s,
+                            anova_s,
                             with_mark(r, stat)))
             except Exception as _ins_err:
                 print(f'[Quant tree] insert failed for {iid!r}: {_ins_err}')

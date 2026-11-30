@@ -13,7 +13,7 @@ disagreed with each other. Peaks were handed out by anchor while the lines
 underneath were shared, so two analytes could be given the same signal and
 neither call site could see it.
 
-What stays: VIP scores, the manual per-sample region update, the tree refresh,
+What stays: the groups' ANOVA, the manual per-sample region update, the tree refresh,
 and the exports — display and analysis over results that already exist.
 """
 import tkinter as tk
@@ -31,6 +31,8 @@ from ._quant_adapter import (
     standard_vector, statistics_values)
 from controllers.analysis_defaults import QUANTIFICATION
 from gui.project_vars import collect_vars
+from processing.group_contrast import anova, q_text
+from processing.multiple_testing import bh_fdr
 from processing.quant_concentration import (
     pqn_group_divergence_of_rows, pqn_group_note)
 from processing.sample_selection import included_sample_indices
@@ -76,7 +78,7 @@ def _dbg(f, *args):
 # ─────────────────────────────────────────────────────────────────────────────
 
 from ._quant_helpers import (
-    _trapz, _pls_vip, _cv, bootstrap_fraction_ci as _bootstrap_fraction_ci)
+    _trapz, _cv, bootstrap_fraction_ci as _bootstrap_fraction_ci)
 from processing.multiplet_line_selector import (
     multiplet_line_peaks as _multiplet_line_peaks)
 
@@ -654,13 +656,6 @@ class _QuantCompMixin:
         def _finish_ui():
             self.app.refresh_deconv_button()
             self.app.refresh_stocsy_button()
-            self._prog_report('results', 'VIP scores')
-            try:
-                self._compute_vip_scores()
-            except Exception as _vip_err:
-                print(f'[Quant] VIP scores skipped: {_vip_err}')
-                for _r in self._quant_results:
-                    _r.setdefault('vip_score', float('nan'))
 
             # Counted once, for both places that report it. Two labels reading
             # the same list two different ways is how one of them kept saying
@@ -821,64 +816,22 @@ class _QuantCompMixin:
             plw.peaks = self.peak_stage.peaks
             plw._populate()
 
-    # ── VIP scores ───────────────────────────────────────────────────────────
+    # ── Group contrast ───────────────────────────────────────────────────────
 
-    def _compute_vip_scores(self):
-        """Compute PLS-DA VIP scores and store in each result dict as 'vip_score'."""
-        if not self._quant_results:
-            return
-
-        si      = self.app.samples_info or []
-        results = self._quant_results
-
-        n_s = max((len(r.get('_concs_per_sample', [])) for r in results), default=0)
-        if n_s < 3:
-            for r in results:
-                r['vip_score'] = float('nan')
-            return
-
-        # Per-sample vectors can differ in length across analytes (e.g. an analyte
-        # quantified before a sample was added). Pad/truncate each to exactly n_s
-        # so the matrix is rectangular — a ragged list raises "inhomogeneous shape"
-        # under numpy and silently skipped all VIP scores.
-        rows = [statistics_values(r, n_s) for r in results]
-        X = np.array(rows, dtype=float).T
-
-        blk_idx = set(getattr(self, '_last_blk_indices', []))
-        groups  = getattr(self, '_last_groups', {})
-
-        non_blk_groups = sorted(g for g in groups if g != 'BLK')
-        if len(non_blk_groups) < 2:
-            for r in results:
-                r['vip_score'] = float('nan')
-            return
-
-        g_label = {g: i for i, g in enumerate(non_blk_groups)}
-        y_full  = np.full(n_s, float('nan'))
-        for g, idxs in groups.items():
-            if g == 'BLK':
-                continue
-            lbl = g_label.get(g, 0)
-            for i in idxs:
-                if i < n_s:
-                    y_full[i] = lbl
-
-        mask = np.isfinite(y_full)
-        if mask.sum() < 3:
-            for r in results:
-                r['vip_score'] = float('nan')
-            return
-
-        X_sub = X[mask, :]
-        y_sub = y_full[mask]
-
-        n_comp = min(2, len(non_blk_groups) - 1, X_sub.shape[0] - 1, X_sub.shape[1])
-        n_comp = max(1, n_comp)
-
-        vip = _pls_vip(X_sub, y_sub, n_components=n_comp)
-
-        for r, v in zip(results, vip):
-            r['vip_score'] = float(v) if np.isfinite(v) else float('nan')
+    def _group_contrast(self):
+        """``{id(row): ANOVA q}`` for the table: each analyte's measured
+        amounts, by the groups as the analyst labelled them
+        (processing.group_contrast), the p-values of all rows corrected
+        together (Benjamini-Hochberg). The standard has none."""
+        si = self.app.samples_info or []
+        n_s = len(si)
+        groups = sample_groups(si, n_s)
+        rows = [r for r in self._quant_results or ()
+                if not r.get('_not_quantified') and not r.get('_is_is')]
+        tests = {id(r): anova(statistics_values(r, n_s), groups) for r in rows}
+        keys = list(tests)
+        qs = bh_fdr([tests[k]['p'] if tests[k] else float('nan') for k in keys])
+        return dict(zip(keys, qs))
 
     # ── Per-sample area update (from Peak View manual adjustment) ────────────
 
@@ -1240,8 +1193,7 @@ class _QuantCompMixin:
         sym  = '✓' if stat == 'good' else ('△' if stat == 'warn' else '✗')
         peak_rank = r.get('_peak', {})
         peak_rank = peak_rank.get('rank', '–') if peak_rank else '–'
-        vip = r.get('vip_score', float('nan'))
-        vip_s = f'{vip:.2f}' if np.isfinite(vip) else '—'
+        anova_s = q_text(self._group_contrast().get(id(r)))
         tree.item(iid, tags=(stat,), values=(
             peak_rank,
             r['metabolite'],
@@ -1249,7 +1201,7 @@ class _QuantCompMixin:
             conc_s,
             f"{r['raw_area']:.4e}",
             f"{r['snr']:.1f}",
-            vip_s,
+            anova_s,
             f'{sym} {stat.capitalize()}',
         ))
 

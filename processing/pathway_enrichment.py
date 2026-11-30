@@ -21,6 +21,8 @@ in by the caller (from data.pathway_membership.pathway_background_sizes).
 """
 import numpy as np
 
+from processing.multiple_testing import bh_fdr
+
 
 def _shapiro_normal(values, alpha=0.05):
     """True if Shapiro-Wilk cannot reject normality (p >= alpha)."""
@@ -159,14 +161,8 @@ def compute_ora(pathway_table, hit_names, *, background_sizes=None,
             'mets':             [m for m in mets if m in hit_names],
         })
 
-    # Benjamini-Hochberg FDR, step-up: q_i = min over j >= i of p_j·m/j, so q
-    # never falls as p rises and tied p-values share one q
     results.sort(key=lambda r: r['p'])
-    m = len(results)
-    running = 1.0
-    for rank in range(m, 0, -1):
-        r = results[rank - 1]
-        running = min(running, r['p'] * m / rank)
-        r['fdr'] = float(running)
+    for r, q in zip(results, bh_fdr([r['p'] for r in results])):
+        r['fdr'] = float(q)
 
     return results

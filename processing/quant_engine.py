@@ -1882,7 +1882,6 @@ def _cascade_row(mid, res, conc, by_group, good, areas, pqn, *, former=None) -> 
         'cv_by_group': {g: _cv_percent(v) for g, v in by_group.items()},
         'snr': float(res.get('apex_snr') or 0.0),
         'status': _DOTS[level],
-        'vip_score': float('nan'),
         '_confidence': level,
         '_identity_why': why,
         '_identity_level': level,
@@ -3003,7 +3002,6 @@ def _row(mid, info, conc, by_group, good, level, dots, pqn_factors) -> dict:
         # no concentration, no dots: the level is the identification's, and
         # shown on a row without a number it read as a result
         'status': dots if good else STATUS_NONE,
-        'vip_score': float('nan'),
         '_confidence': level,
         '_integ_mode': 'Shape' if info.get('shape') else 'Multiplet',
         # What the shape was, for a report to draw the fit it quantified
@@ -3552,7 +3550,6 @@ def _rejected_row(mid, reason, shared_reason=None, *, beaten=None,
         'cv_by_group': {},
         'snr': 0.0,
         'status': STATUS_NONE,
-        'vip_score': float('nan'),
         '_confidence': 0,
         '_integ_mode': 'Multiplet',
         '_not_quantified': True,

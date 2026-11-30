@@ -135,7 +135,7 @@ class TestConfidence:
 class TestTheContract:
     REQUIRED = {
         'hmdb_id', 'metabolite', 'ppm', 'n_peaks', 'raw_area', 'corr_area',
-        'conc_mm', 'cv_by_group', 'snr', 'status', 'vip_score', '_confidence',
+        'conc_mm', 'cv_by_group', 'snr', 'status', '_confidence',
         '_integ_mode', '_not_quantified', '_status_reasons', '_peak',
         '_peak_rank', '_display_peak_rank', '_multiplet_window', '_nh',
         '_areas_per_sample', '_concs_per_sample', '_concs_by_group',

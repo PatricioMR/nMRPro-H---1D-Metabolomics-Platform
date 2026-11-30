@@ -7,7 +7,7 @@ Standalone helper functions used by the Quantification stage.
 Extracted from quantification_stage.py to keep each file focused:
   - _quant_helpers.py  → pure functions + constants (this file)
   - _quant_visualization.py → _QuantVisMixin  (detail plots / tooltips)
-  - _quant_computation.py   → _QuantCompMixin (_run, VIP, update_sample_area, export)
+  - _quant_computation.py   → _QuantCompMixin (_run, ANOVA, update_sample_area, export)
 """
 import numpy as np
 
@@ -100,69 +100,6 @@ def bootstrap_fraction_ci(values, n_boot=1000, ci=0.95, min_n=6, seed=0):
     lo = float(np.percentile(means, alpha * 100.0))
     hi = float(np.percentile(means, (1.0 - alpha) * 100.0))
     return (point, lo, hi)
-
-
-def _pls_vip(X, y, n_components=2):
-    """Compute PLS-DA VIP scores (no sklearn required).
-
-    X : (n_samples, n_features)  — concentrations; a feature with a NaN (a
-                                   not-detected sample) is left out: nothing
-                                   is imputed
-    y : (n_samples,)             — group labels encoded as integers
-    Returns array of shape (n_features,) with VIP scores (NaN for skipped cols).
-    """
-    n, p = X.shape
-    n_comp = min(n_components, min(n - 1, p))
-    if n_comp < 1 or n < 3:
-        return np.full(p, float('nan'))
-
-    nan_cols = np.any(np.isnan(X), axis=0)
-    if nan_cols.any():
-        out = np.full(p, float('nan'))
-        if (~nan_cols).any():
-            out[~nan_cols] = _pls_vip(X[:, ~nan_cols], y, n_components)
-        return out
-    col_means = X.mean(axis=0)
-    Xc = X
-    x_std = Xc.std(axis=0)
-    x_std[x_std < 1e-12] = 1.0
-    Xc = (Xc - col_means) / x_std
-
-    yc = y.astype(float)
-    yc -= yc.mean()
-    y_std = yc.std()
-    if y_std < 1e-12:
-        return np.full(p, float('nan'))
-    yc /= y_std
-
-    W = np.zeros((p, n_comp))
-    T = np.zeros((n, n_comp))
-    SS = np.zeros(n_comp)
-
-    Xr, yr = Xc.copy(), yc.copy()
-    for k in range(n_comp):
-        w = Xr.T @ yr
-        wn = np.linalg.norm(w)
-        if wn < 1e-12:
-            break
-        w /= wn
-        t = Xr @ w
-        tt = float(t @ t)
-        if tt < 1e-12:
-            break
-        q = float(yr @ t) / tt
-        p_k = Xr.T @ t / tt
-        W[:, k] = w
-        T[:, k] = t
-        SS[k] = q * q * tt
-        Xr -= np.outer(t, p_k)
-        yr -= q * t
-
-    SS_total = SS.sum()
-    if SS_total < 1e-12:
-        return np.full(p, float('nan'))
-
-    return np.sqrt(p * (W ** 2 @ SS) / SS_total)
 
 
 def _cv(vals):

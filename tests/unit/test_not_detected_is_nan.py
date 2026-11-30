@@ -16,7 +16,6 @@ from gui.stages._quant_adapter import (
     CEILING, MEASURED, NOT_DETECTED, NOT_MEASURED, identity_columns,
     reported_cells, reported_values, statistics_values, upper_bound_cells)
 from processing.quant_engine import _ceilings
-from gui.stages._quant_helpers import _pls_vip
 
 NAN = float('nan')
 
@@ -56,36 +55,6 @@ def test_the_exports_carry_the_identity_of_every_row():
                              '_manual_regions': {1: (1.0, 2.0), 4: (1.0, 2.0)}}
                             )[1] == 'Multiplet + window set by hand in 2 sample(s)'
     assert identity_columns({})[0] == ''
-
-
-# ── the VIP does not fill what was not detected ──────────────────────────────
-
-def _vip_data(seed=0):
-    rng = np.random.default_rng(seed)
-    y = np.array([0, 0, 0, 1, 1, 1], dtype=float)
-    X = rng.normal(size=(6, 4))
-    X[:, 0] += 2.0 * y
-    return X, y
-
-
-def test_a_feature_with_a_not_detected_sample_gets_no_vip_and_does_not_bend_the_rest():
-    X, y = _vip_data()
-    full = _pls_vip(X, y, n_components=1)
-    Xn = X.copy()
-    Xn[2, 1] = np.nan
-    got = _pls_vip(Xn, y, n_components=1)
-    assert np.isnan(got[1])
-    # the others are what they are on the three complete features alone: the
-    # missing cell was not filled with its column mean to keep four in the model
-    only = _pls_vip(X[:, [0, 2, 3]], y, n_components=1)
-    assert got[[0, 2, 3]] == pytest.approx(only)
-    assert np.all(np.isfinite(full))
-
-
-def test_all_features_incomplete_gives_nothing():
-    X, y = _vip_data()
-    X[0, :] = np.nan
-    assert np.all(np.isnan(_pls_vip(X, y, n_components=1)))
 
 
 # ── the study proved the analyte: every sample has a number, of some kind ────

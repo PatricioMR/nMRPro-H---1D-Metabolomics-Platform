@@ -796,10 +796,6 @@ class PeakSampleView:
         try:
             qs = self._quant_stage
             if qs is not None and self._quant_available:
-                try:
-                    qs._compute_vip_scores()
-                except Exception:
-                    pass
                 if getattr(qs, '_right_widget', None):
                     qs._populate_tree()
         except Exception:
