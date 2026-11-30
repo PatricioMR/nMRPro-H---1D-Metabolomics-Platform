@@ -22,6 +22,7 @@ from tkinter import ttk, messagebox
 import numpy as np
 from matplotlib.figure import Figure
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg, NavigationToolbar2Tk
+from gui.utils.icons import icon
 
 
 class RegionAlignmentWindow:
@@ -119,7 +120,7 @@ class RegionAlignmentWindow:
         # Peak detection
         df = ttk.LabelFrame(parent, text='Signal Detection', padding=4)
         df.pack(fill=tk.X, pady=3)
-        ttk.Button(df, text='🔍 Detect signals in region',
+        ttk.Button(df, text='Detect signals in region', **icon(df, 'peak_detection'),
                    command=self._detect_peaks).pack(fill=tk.X)
         self._detect_lbl = ttk.Label(df, text='—', foreground='gray',
                                      font=('Arial', 8), wraplength=200)
@@ -133,8 +134,8 @@ class RegionAlignmentWindow:
 
         # Action buttons
         bf = ttk.Frame(parent); bf.pack(fill=tk.X, side=tk.BOTTOM, pady=(6, 0))
-        ttk.Button(bf, text='👁  Preview',  command=self._preview).pack(fill=tk.X, pady=2)
-        ttk.Button(bf, text='✓  Apply',     command=self._apply).pack(fill=tk.X, pady=2)
+        ttk.Button(bf, text='Preview', **icon(bf, 'preview'),  command=self._preview).pack(fill=tk.X, pady=2)
+        ttk.Button(bf, text='Apply', **icon(bf, 'apply'),     command=self._apply).pack(fill=tk.X, pady=2)
         ttk.Button(bf, text='Cancel',       command=self.win.destroy).pack(fill=tk.X, pady=2)
 
     def _build_plot(self, parent):

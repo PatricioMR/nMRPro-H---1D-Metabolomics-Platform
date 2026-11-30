@@ -38,6 +38,7 @@ from tkinter import ttk
 import numpy as np
 from matplotlib.figure import Figure
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg, NavigationToolbar2Tk
+from gui.utils.icons import icon
 
 COMP_COLORS = ['#1565c0', '#e65100', '#2e7d32', '#6a1b9a', '#880e4f']
 
@@ -161,7 +162,7 @@ class MCRWindow:
 
         bf = ttk.Frame(parent)
         bf.pack(fill=tk.X, pady=(4, 0))
-        ttk.Button(bf, text='✓ Accept all regions (K>1)',
+        ttk.Button(bf, text='Accept all regions (K>1)', **icon(bf, 'apply'),
                    command=self._accept_all_regions).pack(fill=tk.X, pady=1)
 
         self._populate_tree()
@@ -811,7 +812,7 @@ class MCRWindow:
 
             if c_conf is None:
                 row_bg = '#fff8e1' if is_primary else 'white'
-                st_txt, st_fg = ('🥇 Top pick', '#7a6000') if is_top else ('—', '#888888')
+                st_txt, st_fg = ('★ Top pick', '#7a6000') if is_top else ('—', '#888888')
             elif c_conf.get('accepted'):
                 row_bg, st_txt, st_fg = '#e8f5e9', '✓ Accepted', '#1a7a1a'
             else:
@@ -868,10 +869,10 @@ class MCRWindow:
             rej_bg  = '#ffcdd2' if (c_conf and not c_conf.get('accepted')) else '#f5f5f5'
             acc_rel = 'sunken' if (c_conf and c_conf.get('accepted'))     else 'raised'
             rej_rel = 'sunken' if (c_conf and not c_conf.get('accepted')) else 'raised'
-            tk.Button(row, text='✓ Accept', font=('Arial', 8),
+            tk.Button(row, text='Accept', **icon(row, 'apply', classic=True), font=('Arial', 8),
                       bg=acc_bg, relief=acc_rel,
                       command=_acc).pack(side=tk.LEFT, padx=3)
-            tk.Button(row, text='✗ Reject', font=('Arial', 8),
+            tk.Button(row, text='Reject', **icon(row, 'close', classic=True), font=('Arial', 8),
                       bg=rej_bg, relief=rej_rel,
                       command=_rej).pack(side=tk.LEFT, padx=1)
 

@@ -13,6 +13,7 @@ from matplotlib.widgets import SpanSelector
 import numpy as np
 
 from gui.utils.quality_palette import QUALITY_FG, SIGNAL_AVERAGE
+from gui.utils.icons import icon
 
 # Literature thresholds (NMR metabolomics, AlpsNMR / NMR-Onion)
 QUALITY_THRESHOLDS = {
@@ -108,7 +109,7 @@ class DeconvPlotPanel:
         ef.pack(fill=tk.X, padx=6, pady=(0, 2))
         self._edit_var = tk.BooleanVar(value=False)
         ttk.Checkbutton(
-            ef, text='✏ Edit signal boundaries (drag)',
+            ef, text='Edit signal boundaries (drag)', **icon(ef, 'edit'),
             variable=self._edit_var,
             command=self._toggle_edit_bounds
         ).pack(side=tk.LEFT, padx=4)

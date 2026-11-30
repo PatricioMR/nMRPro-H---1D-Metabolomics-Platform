@@ -32,6 +32,7 @@ from controllers.analysis_defaults import ANNOTATION
 from processing.spectral_regions import WATER_REGION
 from .base_stage import BaseStage
 from ._annotation_search import _AnnotationSearchMixin
+from gui.utils.icons import icon, icon_labelframe
 
 
 class AnnotationStage(BaseStage, _AnnotationSearchMixin):
@@ -86,7 +87,7 @@ class AnnotationStage(BaseStage, _AnnotationSearchMixin):
         ttk.Separator(self.frame, orient='horizontal').pack(
             fill=tk.X, padx=5, pady=5)
 
-        s3 = ttk.LabelFrame(self.frame, text='📡 Database Search', padding=5)
+        s3 = icon_labelframe(self.frame, 'Database Search', 'database', padding=5)
         s3.pack(fill=tk.X, padx=5, pady=5)
 
         tf = ttk.Frame(s3); tf.pack(fill=tk.X, pady=2)
@@ -158,7 +159,7 @@ class AnnotationStage(BaseStage, _AnnotationSearchMixin):
         # one search: the database for metabolomics, the solvent's library of
         # regions for lipidomics
         self.btn_search_internal = ttk.Button(
-            bf, text='🔍 Search in Database', command=self.search)
+            bf, text='Search in Database', **icon(bf, 'peak_detection'), command=self.search)
         self.btn_search_internal.pack(
             side=tk.LEFT, expand=True, fill=tk.X, padx=2)
 
@@ -171,7 +172,7 @@ class AnnotationStage(BaseStage, _AnnotationSearchMixin):
         if DECONVOLUTION_ENABLED:
             mcr_bf = ttk.Frame(s3); mcr_bf.pack(fill=tk.X, pady=(0, 5))
             self._mcr_run_cb = ttk.Checkbutton(
-                mcr_bf, text='🔬 Run MCR Deconvolution',
+                mcr_bf, text='Run MCR Deconvolution', **icon(mcr_bf, 'deconvolution'),
                 variable=self.mcr_run_var)
             self._mcr_run_cb.pack(side=tk.LEFT, padx=2)
 
@@ -179,8 +180,8 @@ class AnnotationStage(BaseStage, _AnnotationSearchMixin):
             s3, text='Database: ready', foreground='gray')
         self.internal_status.pack(anchor=tk.W, pady=2)
 
-        info_frame = ttk.LabelFrame(
-            self.frame, text='📊 Current Signals', padding=5)
+        info_frame = icon_labelframe(
+            self.frame, 'Current Signals', 'statistics', padding=5)
         info_frame.pack(fill=tk.X, padx=5, pady=5)
         self.peaks_info_label = ttk.Label(
             info_frame, text='No signals detected yet.', foreground='gray')
@@ -189,7 +190,7 @@ class AnnotationStage(BaseStage, _AnnotationSearchMixin):
                   text='All detected signals are annotated regardless of quality.',
                   font=('Arial', 7), foreground='gray').pack(anchor=tk.W)
 
-        mf = ttk.LabelFrame(self.frame, text='🐭 Mouse Controls', padding=5)
+        mf = icon_labelframe(self.frame, 'Mouse Controls', 'mouse', padding=5)
         mf.pack(fill=tk.X, padx=5, pady=5)
         ttk.Label(mf,
                   text='• Scroll: Zoom in/out\n'

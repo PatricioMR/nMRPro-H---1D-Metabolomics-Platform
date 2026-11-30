@@ -45,6 +45,7 @@ from processing.quant_shared import (
 from processing.sample_selection import included_sample_indices
 from plotting import contributions
 from plotting.fit_curve import fit_group
+from gui.utils.icons import icon
 
 _INK = '#1a1a19'
 _SUM = '#333333'
@@ -277,8 +278,8 @@ class DeconvolutionWindow:
         # the buttons off the screen
         act.pack(side=tk.BOTTOM, fill=tk.X, padx=6, pady=6, before=lower)
         body.pack(side=tk.TOP, fill=tk.BOTH, expand=True, padx=6, pady=4)
-        self._accept_btn = ttk.Button(act, text='✓ Accept', command=lambda: self._decide('accept'))
-        self._reject_btn = ttk.Button(act, text='✗ Reject', command=lambda: self._decide('reject'))
+        self._accept_btn = ttk.Button(act, text='Accept', **icon(act, 'apply'), command=lambda: self._decide('accept'))
+        self._reject_btn = ttk.Button(act, text='Reject', **icon(act, 'close'), command=lambda: self._decide('reject'))
         self._engine_btn = ttk.Button(act, text='↺ Engine\'s choice', command=lambda: self._decide(None))
         for b in (self._accept_btn, self._reject_btn, self._engine_btn):
             b.pack(side=tk.LEFT, padx=2)

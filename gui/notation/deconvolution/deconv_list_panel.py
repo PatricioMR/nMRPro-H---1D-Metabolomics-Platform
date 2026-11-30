@@ -31,6 +31,7 @@ from tkinter import ttk, messagebox
 
 from gui.utils.quality_palette import (
     QUALITY_FG, QUALITY_LABEL, SIGNAL_AVERAGE, SIGNAL_GOOD, SIGNAL_POOR)
+from gui.utils.icons import icon, menu_icon
 
 # Same three tiers as the Peak List and the annotation window.
 STATUS_GOOD      = SIGNAL_GOOD
@@ -267,7 +268,7 @@ class DeconvListPanel:
         # ── Advanced Parameters + Reset buttons (row 6) ─────────────────────
         btn_row = ttk.Frame(pf)
         btn_row.grid(row=6, column=0, columnspan=4, sticky=tk.W, pady=(2, 0), padx=4)
-        ttk.Button(btn_row, text='⚙ Advanced Parameters',
+        ttk.Button(btn_row, text='Advanced Parameters', **icon(btn_row, 'settings'),
                    command=self._open_model_params_dialog).pack(side=tk.LEFT, padx=(0, 4))
         ttk.Button(btn_row, text='↺ Reset Parameters',
                    command=self._reset_params).pack(side=tk.LEFT)
@@ -312,27 +313,27 @@ class DeconvListPanel:
         ttk.Separator(_inner, orient='horizontal').pack(fill=tk.X, pady=6)
 
         self.apply_btn = ttk.Button(
-            _inner, text="🔧 Deconvolve Selected  (Enter)",
+            _inner, text="Deconvolve Selected  (Enter)", **icon(_inner, 'deconvolution'),
             command=self._apply_selected, state="disabled")
         self.apply_btn.pack(fill=tk.X, padx=5, pady=2)
 
         self.group_btn = ttk.Button(
-            _inner, text="🔗 Agroup  (Ctrl+G)",
+            _inner, text="Agroup  (Ctrl+G)", **icon(_inner, 'link'),
             command=self._group_selected, state="disabled")
         self.group_btn.pack(fill=tk.X, padx=5, pady=2)
 
         self.revert_btn = ttk.Button(
-            _inner, text="↩ Revert Selected Region",
+            _inner, text="Revert Selected Region", **icon(_inner, 'undo'),
             command=self._revert_selected, state="disabled")
         self.revert_btn.pack(fill=tk.X, padx=5, pady=2)
 
         self.revert_all_btn = ttk.Button(
-            _inner, text="↩ Revert All",
+            _inner, text="Revert All", **icon(_inner, 'undo'),
             command=self._revert_all, state="disabled")
         self.revert_all_btn.pack(fill=tk.X, padx=5, pady=2)
 
         self.save_btn = ttk.Button(
-            _inner, text="💾 Save Sub-signals to Signal List",
+            _inner, text="Save Sub-signals to Signal List", **icon(_inner, 'save'),
             command=self.on_save, state="disabled")
         self.save_btn.pack(fill=tk.X, padx=5, pady=2)
 
@@ -414,15 +415,15 @@ class DeconvListPanel:
                 for p in region_peaks)
 
             if done and is_saved:
-                p_sym        = '💾'
+                p_sym        = '■'
                 p_tag        = 'region_saved'
                 p_status_col = 'saved'
             elif done:
-                p_sym        = '✅'
+                p_sym        = '✓'
                 p_tag        = 'region_done'
                 p_status_col = 'deconvolved'
             elif is_grouped:
-                p_sym        = '🔗'
+                p_sym        = '≡'
                 p_tag        = 'region_grouped'
                 p_status_col = f'{len(region_peaks)} pk (grouped)'
             elif has_manual:
@@ -648,16 +649,19 @@ class DeconvListPanel:
                        regions[region_idx]['status'] == 'deconvolved')
             if done:
                 menu.add_command(
-                    label='↩ Restore original signal',
+                    label='Restore original signal',
                     command=lambda ri=region_idx: self._restore_peak(ri))
+                menu_icon(menu, 'undo')
             else:
                 menu.add_command(
-                    label='🔧 Deconvolve',
+                    label='Deconvolve',
                     command=lambda: self._apply_selected())
+                menu_icon(menu, 'deconvolution')
             menu.add_separator()
             menu.add_command(
-                label='🗑 Remove from queue',
+                label='Remove from queue',
                 command=lambda ri=region_idx: self._remove_peak(ri))
+            menu_icon(menu, 'trash')
 
         elif row_type == 'child':
             menu.add_command(label='● Mark Good',

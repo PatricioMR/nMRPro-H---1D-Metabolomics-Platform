@@ -33,6 +33,7 @@ from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 from .base_stage import BaseStage
 from ._quant_helpers import fold_range, bootstrap_ci_median
 from plotting.colormaps import get_cmap
+from gui.utils.icons import icon, set_icon
 
 # Default log directory — next to the project root
 _LOG_DIR = os.path.join(os.path.dirname(os.path.dirname(
@@ -265,7 +266,7 @@ class JResolveStage(BaseStage):
 
         # ── Apply ─────────────────────────────────────────────────────────────
         ttk.Separator(inner, orient='horizontal').pack(fill=tk.X, padx=6, pady=2)
-        self._btn_apply = ttk.Button(inner, text='✓ Apply to Quantification',
+        self._btn_apply = ttk.Button(inner, text='Apply to Quantification', **icon(inner, 'apply'),
                                      command=self._apply_to_quant,
                                      state='disabled')
         self._btn_apply.pack(fill=tk.X, padx=8, pady=2)
@@ -275,9 +276,9 @@ class JResolveStage(BaseStage):
 
         # ── Export ────────────────────────────────────────────────────────────
         ttk.Separator(inner, orient='horizontal').pack(fill=tk.X, padx=6, pady=2)
-        ttk.Button(inner, text='📋 Export CSV',
+        ttk.Button(inner, text='Export CSV', **icon(inner, 'table'),
                    command=self._export).pack(fill=tk.X, padx=8, pady=2)
-        ttk.Button(inner, text='📄 View Log',
+        ttk.Button(inner, text='View Log', **icon(inner, 'document'),
                    command=self._open_log).pack(fill=tk.X, padx=8, pady=2)
         self._log_path_lbl = ttk.Label(inner, text='', font=('Arial', 7),
                                        foreground='gray', wraplength=230)
@@ -334,7 +335,7 @@ class JResolveStage(BaseStage):
 
         # Deconvolve button — enabled when a metabolite is selected
         self._btn_deconv = ttk.Button(
-            inner, text='🔬 Deconvolve region…',
+            inner, text='Deconvolve region…', **icon(inner, 'deconvolution'),
             command=self._open_deconvolution_dialog,
             state='disabled')
         self._btn_deconv.pack(fill=tk.X, padx=8, pady=(0, 6))
@@ -2184,16 +2185,19 @@ class JResolveStage(BaseStage):
             if auto_names:
                 parts.append('Auto: ' + ', '.join(auto_names))
             self._anchor_lbl.config(text=' | '.join(parts))
+            set_icon(self._anchor_lbl, None)
         else:
             n_good = sum(1 for m in self._metabolites
                          for mp in m['matched_peaks']
                          if mp.get('annotation_quality') == 'good')
             if n_good == 0 and not self._auto_anchored:
                 self._anchor_lbl.config(
-                    text='⚠ No anchors — mark signals Good in Annotation Results')
+                    text='No anchors — mark signals Good in Annotation Results')
+                set_icon(self._anchor_lbl, 'warning')
             else:
                 self._anchor_lbl.config(
                     text=f'{n_good} Good + {len(self._auto_anchored)} auto-anchored')
+                set_icon(self._anchor_lbl, None)
 
     def _populate_table(self):
         self._tree.delete(*self._tree.get_children(''))
@@ -2730,7 +2734,7 @@ class JResolveStage(BaseStage):
             if fn:
                 with open(fn, 'w', encoding='utf-8') as f:
                     f.write('\n'.join(self._log))
-        ttk.Button(win, text='💾 Save…', command=_save).pack(
+        ttk.Button(win, text='Save…', **icon(win, 'save'), command=_save).pack(
             side=tk.BOTTOM, pady=4)
 
     # ─────────────────────────────────────────────────────────────────────────
@@ -3015,9 +3019,9 @@ class NNLSDeconvolutionDialog:
         ttk.Separator(lf, orient='horizontal').pack(fill=tk.X, padx=6, pady=4)
         ttk.Button(lf, text='▶ Re-run NNLS',
                    command=self._on_rerun).pack(fill=tk.X, padx=10, pady=2)
-        ttk.Button(lf, text='✓ Accept & apply',
+        ttk.Button(lf, text='Accept & apply', **icon(lf, 'apply'),
                    command=self._on_accept).pack(fill=tk.X, padx=10, pady=2)
-        ttk.Button(lf, text='✗ Close',
+        ttk.Button(lf, text='Close', **icon(lf, 'close'),
                    command=self._win.destroy).pack(fill=tk.X, padx=10, pady=(2, 10))
 
         # ── Right panel — matplotlib ───────────────────────────────────────────

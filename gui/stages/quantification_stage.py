@@ -37,6 +37,7 @@ from ._quant_visualization import _QuantVisMixin
 from ._quant_computation import _QuantCompMixin
 from gui.utils.verified_dot import with_mark
 from processing.group_contrast import q_text
+from gui.utils.icons import icon
 
 
 class QuantificationStage(BaseStage, _QuantVisMixin, _QuantCompMixin):
@@ -475,7 +476,7 @@ class QuantificationStage(BaseStage, _QuantVisMixin, _QuantCompMixin):
         ttk.Separator(sf, orient='horizontal').pack(
             fill=tk.X, padx=5, pady=6)
         self.btn_run = ttk.Button(
-            sf, text='⚗ Run Quantification',
+            sf, text='Run Quantification', **icon(sf, 'quantification'),
             command=self._safe_run, state='disabled')
         self.btn_run.pack(fill=tk.X, padx=6, pady=2)
         self.run_status = ttk.Label(
@@ -490,11 +491,11 @@ class QuantificationStage(BaseStage, _QuantVisMixin, _QuantCompMixin):
         ttk.Label(sf, text='Export',
                   font=('Arial', 10, 'bold')).pack(anchor=tk.W, padx=6)
         self.btn_csv = ttk.Button(
-            sf, text='📋 Export CSV',
+            sf, text='Export CSV', **icon(sf, 'table'),
             command=lambda: self._export('csv'), state='disabled')
         self.btn_csv.pack(fill=tk.X, padx=6, pady=2)
         self.btn_metaboanalyst = ttk.Button(
-            sf, text='📊 Export MetaboAnalyst',
+            sf, text='Export MetaboAnalyst', **icon(sf, 'statistics'),
             command=lambda: self._export('metaboanalyst'), state='disabled')
         self.btn_metaboanalyst.pack(fill=tk.X, padx=6, pady=2)
         ttk.Label(sf,
@@ -505,7 +506,7 @@ class QuantificationStage(BaseStage, _QuantVisMixin, _QuantCompMixin):
 
         ttk.Separator(sf, orient='horizontal').pack(fill='x', padx=6, pady=4)
         self.btn_pdf = ttk.Button(
-            sf, text='📄 Export PDF Report',
+            sf, text='Export PDF Report', **icon(sf, 'document'),
             command=self._export_pdf, state='disabled')
         self.btn_pdf.pack(fill=tk.X, padx=6, pady=2)
         ttk.Label(sf, text='Technical report: spectrum + per-analyte\ncrop + quantification parameters',
@@ -625,7 +626,7 @@ class QuantificationStage(BaseStage, _QuantVisMixin, _QuantCompMixin):
 
         sf2 = ttk.Frame(top)
         sf2.pack(fill=tk.X, padx=2, pady=(2, 0))
-        ttk.Label(sf2, text='🔍', font=('Arial', 9)).pack(side=tk.LEFT)
+        ttk.Label(sf2, **icon(sf2, 'peak_detection')).pack(side=tk.LEFT)
         self._search_var = tk.StringVar()
         self._search_var.trace_add('write', lambda *_: self._populate_tree())
         ttk.Entry(sf2, textvariable=self._search_var,

@@ -34,6 +34,7 @@ from app_paths import APP_VERSION, resolve_database, user_data_dir
 from data import project_file
 from gui.project_vars import (
     apply_vars, collect_vars, diff_vars, engine_fingerprint)
+from gui.utils.icons import set_icon
 
 PROJECT_EXT     = '.nmrproj'
 AUTOSAVE_SUFFIX = '.autosave'
@@ -502,12 +503,14 @@ class ProjectManager:
                 if pd.noise_std is not None:
                     pd.step1_completed = True
                     pd.noise_value_label.config(text=f'Noise Std Dev: {pd.noise_std:.4f}')
-                    pd.step1_status.config(text='✅ Completed', foreground='green')
+                    pd.step1_status.config(text='Completed', foreground='green')
+                    set_icon(pd.step1_status, 'ok')
                     pd.btn_detect.config(state='normal')
                 if pd.peaks:
                     pd.peaks_count_label.config(text=f'Found {len(pd.peaks)} signals')
                     pd.step2_status.config(
-                        text=f'✅ {len(pd.peaks)} signals detected', foreground='green')
+                        text=f'{len(pd.peaks)} signals detected', foreground='green')
+                    set_icon(pd.step2_status, 'ok')
                     try: app.btn_peak_list.config(state='normal')
                     except Exception: pass
                     _warn = pd.build_peak_correlation()

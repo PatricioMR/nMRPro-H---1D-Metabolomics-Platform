@@ -21,6 +21,7 @@ import os
 from .base_stage import BaseStage
 from ._annotation_helpers import _pick_database
 from processing.spectral_regions import WATER_REGION
+from gui.utils.icons import icon, icon_labelframe
 
 
 class CosyAnnotationStage(BaseStage):
@@ -46,7 +47,7 @@ class CosyAnnotationStage(BaseStage):
             fill=tk.X, padx=5, pady=4)
 
         # ── Database ──────────────────────────────────────────────────────────
-        dbf = ttk.LabelFrame(self.frame, text='📡 Reference Database', padding=5)
+        dbf = icon_labelframe(self.frame, 'Reference Database', 'database', padding=5)
         dbf.pack(fill=tk.X, padx=5, pady=4)
         self.db_label = ttk.Label(dbf, text='Default: HMDB_General.db',
                                   font=('Arial', 8), foreground='gray',
@@ -56,7 +57,7 @@ class CosyAnnotationStage(BaseStage):
                    command=self._choose_db).pack(fill=tk.X, pady=(3, 0))
 
         # ── Cross-peak picking ────────────────────────────────────────────────
-        pf = ttk.LabelFrame(self.frame, text='🔍 Cross-peak Picking', padding=5)
+        pf = icon_labelframe(self.frame, 'Cross-peak Picking', 'peak_detection', padding=5)
         pf.pack(fill=tk.X, padx=5, pady=4)
 
         self._row(pf, 'Threshold ×noise:', 'thr_var', tk.DoubleVar(value=8.0))
@@ -71,7 +72,7 @@ class CosyAnnotationStage(BaseStage):
                   wraplength=255).pack(anchor=tk.W)
 
         # ── Matching ──────────────────────────────────────────────────────────
-        mf = ttk.LabelFrame(self.frame, text='🧪 Matching', padding=5)
+        mf = icon_labelframe(self.frame, 'Matching', 'quantification', padding=5)
         mf.pack(fill=tk.X, padx=5, pady=4)
         self._row(mf, 'Tolerance F2 (ppm):', 'tol_f2_var', tk.DoubleVar(value=0.03))
         self._row(mf, 'Tolerance F1 (ppm):', 'tol_f1_var', tk.DoubleVar(value=0.03))
@@ -102,7 +103,7 @@ class CosyAnnotationStage(BaseStage):
                   foreground='gray').pack(side=tk.LEFT)
 
         # ── Run ───────────────────────────────────────────────────────────────
-        self.btn_run = ttk.Button(self.frame, text='🧬 Annotate COSY',
+        self.btn_run = ttk.Button(self.frame, text='Annotate COSY', **icon(self.frame, 'annotation'),
                                   command=self._run)
         self.btn_run.pack(fill=tk.X, padx=5, pady=(6, 2))
         self.status = ttk.Label(self.frame, text='', font=('Arial', 8),

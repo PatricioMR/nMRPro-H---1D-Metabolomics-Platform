@@ -12,6 +12,7 @@ import numpy as np
 from .base_stage import BaseStage
 from app_paths import APP_VERSION
 from plotting.colormaps import get_cmap
+from gui.utils.icons import icon, icon_labelframe
 
 SAMPLE_TYPES = ['Sample', 'IS', 'BLK']
 
@@ -32,31 +33,31 @@ class VisualizationStage(BaseStage):
         self.frame = ttk.Frame(self.parent)
 
         # ── BOTTOM: fixed widgets reserved first ──────────────────────────────
-        proc = ttk.LabelFrame(self.frame, text="⚙ Processing", padding=4)
+        proc = icon_labelframe(self.frame, "Processing", 'settings', padding=4)
         proc.pack(side=tk.BOTTOM, fill=tk.X, padx=5, pady=(0, 4))
         self.btn_alignment = ttk.Button(
-            proc, text="📐 Alignment",
+            proc, text="Alignment", **icon(proc, 'align'),
             command=self._open_alignment_dialog, state="disabled")
         self.btn_alignment.pack(fill=tk.X, pady=1)
         self.btn_baseline = ttk.Button(
-            proc, text="📉 Baseline Correction",
+            proc, text="Baseline Correction", **icon(proc, 'baseline_correction'),
             command=self._open_baseline_dialog, state="disabled")
         self.btn_baseline.pack(fill=tk.X, pady=1)
         self.btn_quality = ttk.Button(
-            proc, text="📊 Spectral Quality",
+            proc, text="Spectral Quality", **icon(proc, 'statistics'),
             command=self._open_quality_window, state="disabled")
         self.btn_quality.pack(fill=tk.X, pady=1)
         self.btn_digital_shim = ttk.Button(
-            proc, text="🧲 Digital Shim",
+            proc, text="Digital Shim", **icon(proc, 'shim'),
             command=self._open_digital_shim_dialog, state="disabled")
         self.btn_digital_shim.pack(fill=tk.X, pady=1)
         self.btn_revert = ttk.Button(
-            proc, text="↩ Revert Processing",
+            proc, text="Revert Processing", **icon(proc, 'undo'),
             command=self._revert_processing, state="disabled")
         self.btn_revert.pack(fill=tk.X, pady=1)
 
         self.app.btn_update = ttk.Button(
-            self.frame, text="🔄 Update Plot",
+            self.frame, text="Update Plot", **icon(self.frame, 'refresh'),
             command=self.app.update_plot, state="disabled")
         self.app.btn_update.pack(side=tk.BOTTOM, fill=tk.X, padx=5, pady=2)
 
@@ -80,7 +81,7 @@ class VisualizationStage(BaseStage):
         ff = ttk.LabelFrame(self.frame, text="File", padding=4)
         ff.pack(side=tk.TOP, fill=tk.X, padx=5, pady=2)
         self.app.btn_import = ttk.Button(
-            ff, text="📂 Import Data", command=self.app.import_data)
+            ff, text="Import Data", **icon(ff, 'open'), command=self.app.import_data)
         self.app.btn_import.pack(fill=tk.X, pady=2)
         self.app.file_label = ttk.Label(
             ff, text="No file loaded",
@@ -470,8 +471,8 @@ class VisualizationStage(BaseStage):
             anchor=tk.W, pady=(4, 0))
 
         bf = ttk.Frame(left); bf.pack(fill=tk.X, pady=8)
-        ttk.Button(bf, text="👁 Preview", command=_preview).pack(side=tk.LEFT, padx=2)
-        ttk.Button(bf, text="✓ Apply", command=_apply).pack(side=tk.LEFT, padx=2)
+        ttk.Button(bf, text="Preview", **icon(bf, 'preview'), command=_preview).pack(side=tk.LEFT, padx=2)
+        ttk.Button(bf, text="Apply", **icon(bf, 'apply'), command=_apply).pack(side=tk.LEFT, padx=2)
         ttk.Button(bf, text="Cancel", command=dlg.destroy).pack(side=tk.LEFT, padx=2)
 
     def _set_app_icon_safe(self, win):
@@ -705,8 +706,8 @@ class VisualizationStage(BaseStage):
 
         bf = ttk.Frame(sf_l)
         bf.pack(fill=tk.X, padx=6, pady=6)
-        btn_prev = ttk.Button(bf, text="👁 Preview", width=10)
-        btn_apply = ttk.Button(bf, text="✓ Apply", width=10)
+        btn_prev = ttk.Button(bf, text="Preview", **icon(bf, 'preview'), width=10)
+        btn_apply = ttk.Button(bf, text="Apply", **icon(bf, 'apply'), width=10)
         btn_cancel = ttk.Button(bf, text="Cancel", width=8,
                                 command=dlg.destroy)
         btn_prev.pack(side=tk.LEFT, padx=2)
@@ -1135,8 +1136,8 @@ class VisualizationStage(BaseStage):
 
         bf = ttk.Frame(sf_l)
         bf.pack(fill=tk.X, padx=6, pady=6)
-        btn_prev = ttk.Button(bf, text="👁 Preview", width=10)
-        btn_apply = ttk.Button(bf, text="✓ Apply", width=10)
+        btn_prev = ttk.Button(bf, text="Preview", **icon(bf, 'preview'), width=10)
+        btn_apply = ttk.Button(bf, text="Apply", **icon(bf, 'apply'), width=10)
         btn_cancel = ttk.Button(bf, text="Cancel", width=8,
                                 command=dlg.destroy)
         btn_prev.pack(side=tk.LEFT, padx=2)

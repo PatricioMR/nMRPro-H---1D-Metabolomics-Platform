@@ -13,6 +13,7 @@ import numpy as np
 
 from gui.stages._quant_adapter import statistics_values
 from plotting.colormaps import get_cmap
+from gui.utils.icons import icon
 
 # ---------- helpers ----------------------------------------------------------
 
@@ -784,7 +785,7 @@ class StatisticsStage:
             # Persistent label/colour style (survives option rebuilds)
             self._ensure_volcano_style()
             # Gear button pinned to the top-right corner of the Options frame
-            _gear = ttk.Button(self._opt_frame, text='⚙', width=3,
+            _gear = ttk.Button(self._opt_frame, **icon(self._opt_frame, 'settings'),
                                command=self._open_volcano_style_dialog)
             _gear.place(relx=1.0, rely=0.0, anchor='ne', x=-2, y=-2)
             # Populate group comboboxes
@@ -1652,7 +1653,7 @@ class StatisticsStage:
 
         ttk.Button(bot, text='Export CSV', command=_export_csv).pack(side=tk.LEFT, padx=4)
         ttk.Button(
-            bot, text='📈 Normality plots',
+            bot, text='Normality plots', **icon(bot, 'chart_line'),
             command=lambda: self._open_normality_plots(
                 X, X_log, all_names, all_groups)
         ).pack(side=tk.LEFT, padx=4)
@@ -1772,9 +1773,9 @@ class StatisticsStage:
         ttk.Combobox(eb, textvariable=self._fmt_var,
                      values=['PNG', 'SVG', 'PDF', 'TIFF', 'EPS'],
                      width=6, state='readonly').pack(side=tk.LEFT, padx=(0, 8))
-        ttk.Button(eb, text='💾 Save figure', command=self._export
+        ttk.Button(eb, text='Save figure', **icon(eb, 'save'), command=self._export
                    ).pack(side=tk.LEFT, padx=4)
-        ttk.Button(eb, text='📄 CSV result', command=self._export_csv_result
+        ttk.Button(eb, text='CSV result', **icon(eb, 'document'), command=self._export_csv_result
                    ).pack(side=tk.LEFT, padx=4)
 
         # Scrollable display canvas

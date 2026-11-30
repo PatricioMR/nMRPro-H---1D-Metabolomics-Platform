@@ -16,6 +16,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 from .deconv_list_panel import DeconvListPanel, STATUS_GOOD, STATUS_UNDEFINED, STATUS_POOR
 from .deconv_plot_panel import DeconvPlotPanel
+from gui.utils.icons import icon
 
 
 def _merge_overlapping_regions(regions):
@@ -75,8 +76,9 @@ class DeconvWindow:
 
         ttk.Label(
             main,
-            text=(f"🔍  {len(self.controller.regions)} overlapping region(s)  "
+            text=(f"{len(self.controller.regions)} overlapping region(s)  "
                   "— deconvolve to separate individual signals"),
+            **icon(main, 'peak_detection'),
             font=("Arial", 10, "italic")).pack(pady=2)
 
         content = ttk.Frame(main)

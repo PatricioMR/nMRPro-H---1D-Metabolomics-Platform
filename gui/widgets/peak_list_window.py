@@ -43,6 +43,7 @@ from processing.signal_quality import (
     SIGNAL_GOOD, SIGNAL_AVERAGE, SIGNAL_POOR)
 from gui.utils.quality_palette import (
     QUALITY_BG, QUALITY_FG, build_tier_filter_row, update_tier_counts)
+from gui.utils.icons import icon, menu_icon
 
 # Status definitions — the manual marks share their vocabulary with the
 # automatic signal grade, so a row reads the same whoever assigned it.
@@ -194,11 +195,11 @@ class PeakListWindow:
         edit_row.pack(fill=tk.X, padx=4, pady=(0, 2))
         ttk.Label(edit_row, text="Edit signals:",
                   font=("Arial", 8)).pack(side=tk.LEFT, padx=(0, 6))
-        tk.Button(edit_row, text="✂ Split signal", font=("Arial", 8),
+        tk.Button(edit_row, text="Split signal", **icon(edit_row, 'split', classic=True), font=("Arial", 8),
                   padx=6, pady=2,
                   command=lambda: self._arm_edit('split')
                   ).pack(side=tk.LEFT, padx=3)
-        tk.Button(edit_row, text="➕ New signal", font=("Arial", 8),
+        tk.Button(edit_row, text="New signal", **icon(edit_row, 'add', classic=True), font=("Arial", 8),
                   padx=6, pady=2,
                   command=lambda: self._arm_edit('new')
                   ).pack(side=tk.LEFT, padx=3)
@@ -742,15 +743,19 @@ class PeakListWindow:
         if peak is None: return
         menu = tk.Menu(self.win, tearoff=0)
         if DECONVOLUTION_ENABLED:
-            menu.add_command(label='🔧 View in Deconvolution Tool',
+            menu.add_command(label='View in Deconvolution Tool',
                              command=lambda: self._send_to_deconv(peak))
-        menu.add_command(label='📊 View per Sample',
+            menu_icon(menu, 'deconvolution')
+        menu.add_command(label='View per Sample',
                          command=lambda: self._open_per_sample(peak))
-        menu.add_command(label='📐 Align region…',
+        menu_icon(menu, 'statistics')
+        menu.add_command(label='Align region…',
                          command=lambda: self._open_region_alignment(peak))
+        menu_icon(menu, 'align')
         menu.add_separator()
-        menu.add_command(label='🔀 View Candidates',
+        menu.add_command(label='View Candidates',
                          command=lambda: self._view_candidates(peak))
+        menu_icon(menu, 'annotation')
         menu.add_separator()
         menu.add_command(label='● Mark Good',
             command=lambda: self._set_status_on(peak, STATUS_GOOD))
@@ -762,12 +767,14 @@ class PeakListWindow:
         if origin == signal_edit.ORIGIN_SPLIT:
             menu.add_separator()
             menu.add_command(
-                label=f"↩ Undo split (merge back into #{peak.get('split_from_rank')})",
+                label=f"Undo split (merge back into #{peak.get('split_from_rank')})",
                 command=lambda: self._undo_split(peak))
+            menu_icon(menu, 'undo')
         elif origin == signal_edit.ORIGIN_ADDED:
             menu.add_separator()
-            menu.add_command(label='🗑 Remove this added signal',
+            menu.add_command(label='Remove this added signal',
                              command=lambda: self._remove_added(peak))
+            menu_icon(menu, 'trash')
         try: menu.tk_popup(event.x_root, event.y_root)
         finally: menu.grab_release()
 

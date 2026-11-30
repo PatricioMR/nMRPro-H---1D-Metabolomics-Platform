@@ -174,6 +174,7 @@ from processing.annotation_scoring import (
     PATTERN_MULT,
 )
 from plotting.colormaps import get_cmap
+from gui.utils.icons import icon, menu_icon
 
 
 # Shown under the grade checkboxes in both Annotation Parameters dialogs.
@@ -1307,7 +1308,7 @@ class AnnotationResultsWindow:
         # Name search
         sf = ttk.Frame(frame_a)
         sf.pack(fill=tk.X, padx=4, pady=(0, 2))
-        ttk.Label(sf, text="🔍").pack(side=tk.LEFT)
+        ttk.Label(sf, **icon(sf, 'peak_detection')).pack(side=tk.LEFT)
         self._flt_name = tk.StringVar()
         ttk.Entry(sf, textvariable=self._flt_name,
                   width=22).pack(side=tk.LEFT, padx=2)
@@ -2845,20 +2846,24 @@ class AnnotationResultsWindow:
 
             menu = tk.Menu(self.win, tearoff=0)
             menu.add_command(
-                label=f'📋 Open Signal #{rank} in Signal List',
+                label=f'Open Signal #{rank} in Signal List',
                 command=_open_peak_list)
+            menu_icon(menu, 'signal_list')
             if DECONVOLUTION_ENABLED:
                 menu.add_command(
-                    label=f'🧅 Send Signal #{rank} to Deconvolution Tool',
+                    label=f'Send Signal #{rank} to Deconvolution Tool',
                     command=_open_deconv)
+                menu_icon(menu, 'deconvolution')
             menu.add_separator()
             menu.add_command(
-                label=f'🔀 View Candidates  ({len(candidates)} metabolites)',
+                label=f'View Candidates  ({len(candidates)} metabolites)',
                 command=_open_resolve)
+            menu_icon(menu, 'annotation')
             if is_singlet_match and (obs_is_singlet or has_multiplet_competitors):
                 menu.add_command(
-                    label=f'⚓ Anchor as Singlet — {met["name"]} wins (others → Bad)',
+                    label=f'Anchor as Singlet — {met["name"]} wins (others → Bad)',
                     command=_anchor_singlet)
+                menu_icon(menu, 'anchor')
             menu.add_separator()
             menu.add_command(
                 label=f'PPM {peak_ppm:.4f}  ·  {met["name"]}',
@@ -3011,9 +3016,11 @@ class AnnotationResultsWindow:
                 state='disabled')
             menu.add_separator()
             if is_anchor:
-                menu.add_command(label='⚓ Remove Anchor', command=_toggle_anchor)
+                menu.add_command(label='Remove Anchor', command=_toggle_anchor)
+                menu_icon(menu, 'anchor')
             else:
-                menu.add_command(label='⚓ Set as Anchor', command=_toggle_anchor)
+                menu.add_command(label='Set as Anchor', command=_toggle_anchor)
+                menu_icon(menu, 'anchor')
             if cands_raw:
                 menu.add_separator()
                 menu.add_command(

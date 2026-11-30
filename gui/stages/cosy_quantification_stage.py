@@ -16,6 +16,7 @@ from tkinter import ttk, messagebox, filedialog
 import csv
 
 from .base_stage import BaseStage
+from gui.utils.icons import icon, icon_labelframe
 
 
 class CosyQuantificationStage(BaseStage):
@@ -40,7 +41,7 @@ class CosyQuantificationStage(BaseStage):
             fill=tk.X, padx=5, pady=4)
 
         # ── Integration params ────────────────────────────────────────────────
-        pf = ttk.LabelFrame(self.frame, text='📐 Integration', padding=5)
+        pf = icon_labelframe(self.frame, 'Integration', 'integral', padding=5)
         pf.pack(fill=tk.X, padx=5, pady=4)
         self._row(pf, 'Box ½-width F2 (ppm):', 'box_f2_var', tk.DoubleVar(value=0.02))
         self._row(pf, 'Box ½-width F1 (ppm):', 'box_f1_var', tk.DoubleVar(value=0.02))
@@ -59,9 +60,9 @@ class CosyQuantificationStage(BaseStage):
                   wraplength=255).pack(anchor=tk.W, pady=(2, 0))
 
         bf = ttk.Frame(self.frame); bf.pack(fill=tk.X, padx=5, pady=4)
-        self.btn_run = ttk.Button(bf, text='⚗ Quantify', command=self._run)
+        self.btn_run = ttk.Button(bf, text='Quantify', **icon(bf, 'quantification'), command=self._run)
         self.btn_run.pack(side=tk.LEFT, expand=True, fill=tk.X, padx=2)
-        self.btn_export = ttk.Button(bf, text='⬇ CSV', width=8,
+        self.btn_export = ttk.Button(bf, text='CSV', **icon(bf, 'download'), width=8,
                                      command=self._export, state='disabled')
         self.btn_export.pack(side=tk.LEFT, padx=2)
 
@@ -70,7 +71,7 @@ class CosyQuantificationStage(BaseStage):
         self.status.pack(anchor=tk.W, padx=6, pady=2)
 
         # ── Results table ─────────────────────────────────────────────────────
-        rf = ttk.LabelFrame(self.frame, text='📊 Relative Abundance', padding=2)
+        rf = icon_labelframe(self.frame, 'Relative Abundance', 'statistics', padding=2)
         rf.pack(fill=tk.BOTH, expand=True, padx=5, pady=4)
         cols = ('name', 'rel', 'vol', 'cp')
         self.tree = ttk.Treeview(rf, columns=cols, show='headings',

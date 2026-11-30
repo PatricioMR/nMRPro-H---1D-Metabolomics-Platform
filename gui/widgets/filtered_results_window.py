@@ -7,6 +7,7 @@ Results window with filtering options before export.
 import tkinter as tk
 from tkinter import ttk, messagebox
 import csv
+from gui.utils.icons import icon, icon_labelframe
 
 
 class FilteredResultsWindow:
@@ -55,7 +56,7 @@ class FilteredResultsWindow:
         main_frame.pack(fill=tk.BOTH, expand=True)
 
         # ========== FILTER SECTION ==========
-        filter_frame = ttk.LabelFrame(main_frame, text="🔍 Export Filters", padding=10)
+        filter_frame = icon_labelframe(main_frame, "Export Filters", 'peak_detection', padding=10)
         filter_frame.pack(fill=tk.X, pady=5)
 
         # Filter row 1
@@ -111,7 +112,7 @@ class FilteredResultsWindow:
         ttk.Button(row4, text="↺ Reset Filters", command=self.reset_filters).pack(side=tk.RIGHT, padx=5)
 
         # ========== RESULTS SECTION ==========
-        results_frame = ttk.LabelFrame(main_frame, text="📋 Filtered Results", padding=5)
+        results_frame = icon_labelframe(main_frame, "Filtered Results", 'table', padding=5)
         results_frame.pack(fill=tk.BOTH, expand=True, pady=5)
 
         # Create Treeview
@@ -122,15 +123,15 @@ class FilteredResultsWindow:
         export_frame.pack(fill=tk.X, pady=5)
 
         # Export button
-        ttk.Button(export_frame, text="💾 Export Filtered Results",
+        ttk.Button(export_frame, text="Export Filtered Results", **icon(export_frame, 'save'),
                    command=self.export_filtered).pack(side=tk.LEFT, padx=5)
 
         # Export all button
-        ttk.Button(export_frame, text="📦 Export All Results",
+        ttk.Button(export_frame, text="Export All Results", **icon(export_frame, 'export'),
                    command=self.export_all).pack(side=tk.LEFT, padx=5)
 
         # Close button
-        ttk.Button(export_frame, text="❌ Close",
+        ttk.Button(export_frame, text="Close", **icon(export_frame, 'close'),
                    command=self.window.destroy).pack(side=tk.RIGHT, padx=5)
 
         # Status bar

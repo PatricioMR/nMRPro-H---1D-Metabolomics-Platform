@@ -30,6 +30,7 @@ from processing.signal_quality import (
     SIGNAL_AVERAGE, SIGNAL_GOOD, SIGNAL_POOR)
 from matplotlib.backends.backend_tkagg import (
     FigureCanvasTkAgg, NavigationToolbar2Tk)
+from gui.utils.icons import icon
 
 
 # ── Column definitions ────────────────────────────────────────────────────────
@@ -904,7 +905,7 @@ class PeakRegionEditor:
         self._rlbl.pack(side=tk.LEFT, padx=4)
         ttk.Button(bf, text='Reset to global',
                    command=self._reset).pack(side=tk.RIGHT, padx=4)
-        ttk.Button(bf, text='✓ Confirm',
+        ttk.Button(bf, text='Confirm', **icon(bf, 'apply'),
                    command=self._confirm).pack(side=tk.RIGHT, padx=4)
         ttk.Button(bf, text='Cancel',
                    command=self.win.destroy).pack(side=tk.RIGHT, padx=4)

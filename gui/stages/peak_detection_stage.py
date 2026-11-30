@@ -31,6 +31,7 @@ from processing.signal_quality import SIGNAL_AVERAGE
 from controllers.analysis_defaults import DETECTION
 from processing.peak_detection import as_app_peak
 from .base_stage import BaseStage
+from gui.utils.icons import icon, icon_labelframe, set_icon
 
 
 
@@ -150,7 +151,7 @@ class PeakDetectionStage(BaseStage):
         try:
             from gui.notation.peak_processing import PeakProcessor
             self.processor = PeakProcessor(app)
-            print("✅ PeakProcessor initialized")
+            print("PeakProcessor initialized")
         except Exception as e:
             print(f"❌ PeakProcessor: {e}")
             self.processor = None
@@ -186,7 +187,7 @@ class PeakDetectionStage(BaseStage):
         # quietest segment it can find. Which of the two was used is reported
         # below the entries — a silent fallback would hide a mistyped region and
         # change every SNR downstream.
-        s1 = ttk.LabelFrame(self.frame, text="📏 Noise Region", padding=5)
+        s1 = icon_labelframe(self.frame, "Noise Region", 'noise', padding=5)
         s1.pack(fill=tk.X, padx=5, pady=5)
 
         rf = ttk.Frame(s1)
@@ -212,7 +213,7 @@ class PeakDetectionStage(BaseStage):
         self.step1_status.pack(anchor=tk.W)
 
         # ── Parameters ────────────────────────────────────────────────────────
-        s2 = ttk.LabelFrame(self.frame, text="🔍 Parameters", padding=5)
+        s2 = icon_labelframe(self.frame, "Parameters", 'peak_detection', padding=5)
         s2.pack(fill=tk.X, padx=5, pady=5)
 
         # Row 1: Baseline Correction Toggle
@@ -243,10 +244,10 @@ class PeakDetectionStage(BaseStage):
         self._bl_param_entry.pack(side=tk.LEFT, padx=2)
         self._on_baseline_method_change()
         self._baseline_applied_lbl = ttk.Label(
-            s2, text="⚠ Baseline already corrected — 'Apply Baseline Correction' disabled.",
+            s2, text="Baseline already corrected — 'Apply Baseline Correction' disabled.", **icon(s2, 'warning'),
             foreground='orange', font=('Arial', 8))
         self._alignment_applied_lbl = ttk.Label(
-            s2, text="⚠ Spectrum already aligned — pipeline alignment skipped.",
+            s2, text="Spectrum already aligned — pipeline alignment skipped.", **icon(s2, 'warning'),
             foreground='orange', font=('Arial', 8))
         # shown/hidden dynamically; not packed yet
 
@@ -331,23 +332,23 @@ class PeakDetectionStage(BaseStage):
                   width=14).pack(side=tk.LEFT, padx=2)
 
         self.btn_detect = ttk.Button(
-            s2, text="🎯 Detect Signals",
+            s2, text="Detect Signals", **icon(s2, 'peak_detection'),
             command=self.detect_peaks, state="normal")
         self.btn_detect.pack(fill=tk.X, pady=5)
 
         self.peaks_count_label = ttk.Label(s2, text="Signals found: 0")
         self.peaks_count_label.pack(anchor=tk.W, pady=2)
         self.step2_status = ttk.Label(
-            s2, text="⏳ Load data, then detect signals", foreground="gray")
+            s2, text="Load data, then detect signals", **icon(s2, 'wait'), foreground="gray")
         self.step2_status.pack(anchor=tk.W, pady=2)
 
         self.btn_toggle_peaks = ttk.Button(
-            s2, text="👁 Show/Hide Signal Areas",
+            s2, text="Show/Hide Signal Areas", **icon(s2, 'preview'),
             command=self.toggle_peaks, state="disabled")
         self.btn_toggle_peaks.pack(fill=tk.X, pady=2)
 
         self.btn_show_baseline = ttk.Button(
-            s2, text="📈 Show/Hide Estimated Baseline",
+            s2, text="Show/Hide Estimated Baseline", **icon(s2, 'baseline'),
             command=self.toggle_baseline, state="disabled")
         self.btn_show_baseline.pack(fill=tk.X, pady=2)
 
@@ -355,7 +356,7 @@ class PeakDetectionStage(BaseStage):
         self._baseline_line = None
 
         # ── Mouse Controls ────────────────────────────────────────────────────
-        mf = ttk.LabelFrame(self.frame, text="🐭 Mouse Controls", padding=5)
+        mf = icon_labelframe(self.frame, "Mouse Controls", 'mouse', padding=5)
         mf.pack(fill=tk.X, padx=5, pady=5)
         ttk.Label(mf,
                   text="• Scroll: Zoom in/out\n"
@@ -390,11 +391,11 @@ class PeakDetectionStage(BaseStage):
             r_end   = float(raw_end)
         except (ValueError, TypeError):
             self._set_noise_status(
-                '⚠ Region is not numeric — σ measured automatically.', 'orange')
+                'Region is not numeric — σ measured automatically.', 'orange')
             return None
         if r_start <= r_end:
             self._set_noise_status(
-                f'⚠ Region must run high → low δ (got {r_start:g} to '
+                f'Region must run high → low δ (got {r_start:g} to '
                 f'{r_end:g}) — σ measured automatically.', 'orange')
             return None
         try:
@@ -402,11 +403,11 @@ class PeakDetectionStage(BaseStage):
                 self.app.ppm, self.app.all_intensities, r_start, r_end)
         except Exception as e:
             self._set_noise_status(
-                f'⚠ {e} — σ measured automatically.', 'orange')
+                f'{e} — σ measured automatically.', 'orange')
             return None
         if not np.isfinite(sigma) or sigma <= 0:
             self._set_noise_status(
-                '⚠ Region gave σ ≤ 0 (flat or empty) — '
+                'Region gave σ ≤ 0 (flat or empty) — '
                 'σ measured automatically.', 'orange')
             return None
 
@@ -414,13 +415,14 @@ class PeakDetectionStage(BaseStage):
         self.noise_source = 'ppm'
         self.step1_completed = True
         self.noise_value_label.config(text=f"Noise Std Dev: {self.noise_std:.4f}")
-        self._set_noise_status(f'✅ σ from {r_start:g} → {r_end:g} ppm.', 'green')
+        self._set_noise_status(f'σ from {r_start:g} → {r_end:g} ppm.', 'green')
         return self.noise_std
 
     def _set_noise_status(self, msg, colour):
         """Report where σ came from — or why the typed region was rejected."""
         try:
             self.step1_status.config(text=msg, foreground=colour)
+            set_icon(self.step1_status, {'green': 'ok', 'orange': 'warning', 'red': 'warning'}.get(colour))
         except Exception:
             pass
 
@@ -567,7 +569,7 @@ class PeakDetectionStage(BaseStage):
         outer = ttk.Frame(overlay, padding=12)
         outer.pack(fill=tk.BOTH, expand=True)
 
-        ttk.Label(outer, text="🔍  Signal Detection",
+        ttk.Label(outer, text="Signal Detection", **icon(outer, 'peak_detection'),
                   font=('Arial', 12, 'bold')).pack(pady=(4, 4))
 
         _lbl = ttk.Label(outer, text="Initialising…",

@@ -24,6 +24,7 @@ import time
 
 from .base_stage import BaseStage
 from processing.spectral_regions import WATER_REGION
+from gui.utils.icons import icon_labelframe
 
 
 def _split_at_gaps(lo, hi, multiplet_spans, max_width):
@@ -302,7 +303,7 @@ class FullSpectrumMCRStage(BaseStage):
             fill=tk.X, padx=5, pady=5)
 
         # ── DB selection ──────────────────────────────────────────────────────
-        db_frame = ttk.LabelFrame(_cf, text='📂 Database', padding=5)
+        db_frame = icon_labelframe(_cf, 'Database', 'open', padding=5)
         db_frame.pack(fill=tk.X, padx=5, pady=5)
 
         self._db_label = ttk.Label(db_frame, text='No database selected',
@@ -315,7 +316,7 @@ class FullSpectrumMCRStage(BaseStage):
                   font=('Arial', 7), foreground='gray').pack(anchor=tk.W)
 
         # ── Parameters ────────────────────────────────────────────────────────
-        pf = ttk.LabelFrame(_cf, text='⚙ Parameters', padding=5)
+        pf = icon_labelframe(_cf, 'Parameters', 'settings', padding=5)
         pf.pack(fill=tk.X, padx=5, pady=5)
 
         rows = [
@@ -370,7 +371,7 @@ class FullSpectrumMCRStage(BaseStage):
                   font=('Arial', 7), foreground='gray').pack(anchor=tk.W, pady=2)
 
         # ── Preprocessing ─────────────────────────────────────────────────────
-        ppf = ttk.LabelFrame(_cf, text='⚗ Preprocessing (optional)', padding=5)
+        ppf = icon_labelframe(_cf, 'Preprocessing (optional)', 'quantification', padding=5)
         ppf.pack(fill=tk.X, padx=5, pady=5)
 
         # Blank subtraction

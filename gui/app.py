@@ -45,6 +45,7 @@ from gui.widgets.annotation_results_window import _TIER_NOTE
 from gui.widgets.about_dialog import AboutDialog
 from gui.utils.window_system import make_color_transparent, maximize
 from gui.utils.window_place import fit_fixed_windows
+from gui.utils.icons import icon, menu_icon
 
 
 class App(_PlotSettingsMixin, _GroupEditorMixin, _UpdateCheckMixin):
@@ -319,8 +320,10 @@ class App(_PlotSettingsMixin, _GroupEditorMixin, _UpdateCheckMixin):
         file_menu.add_command(label='Save',           command=self._save,
                               accelerator='Ctrl+S')
         file_menu.add_separator()
-        file_menu.add_command(label='📂 Import CSV/TXT…',    command=self.import_data)
-        file_menu.add_command(label='📁 Import Bruker NMR…', command=self.import_bruker)
+        file_menu.add_command(label='Import CSV/TXT…',    command=self.import_data)
+        menu_icon(file_menu, 'open')
+        file_menu.add_command(label='Import Bruker NMR…', command=self.import_bruker)
+        menu_icon(file_menu, 'folder')
         _btn('File', file_menu)
 
         # ── Edit ─────────────────────────────────────────────────────────────
@@ -330,8 +333,9 @@ class App(_PlotSettingsMixin, _GroupEditorMixin, _UpdateCheckMixin):
                               command=self._open_sample_editor)
 
         edit_menu.add_separator()
-        edit_menu.add_command(label="⚙ Annotation Parameters…",
+        edit_menu.add_command(label="Annotation Parameters…",
                               command=self._open_annotation_params)
+        menu_icon(edit_menu, 'settings')
         _btn('Edit', edit_menu)
 
         # ── View ─────────────────────────────────────────────────────────────
@@ -381,8 +385,9 @@ class App(_PlotSettingsMixin, _GroupEditorMixin, _UpdateCheckMixin):
 
         # ── Analysis ─────────────────────────────────────────────────────────
         analysis_menu = _menu(mb_frame)
-        analysis_menu.add_command(label='🔗 STOCSY — analyte signals…',
+        analysis_menu.add_command(label='STOCSY — analyte signals…',
                                   command=self.open_stocsy)
+        menu_icon(analysis_menu, 'stocsy')
         analysis_menu.add_command(label='RP-Method — resolution plot…',
                                   command=self.open_rp_method)
         _btn('Analysis', analysis_menu)
@@ -403,22 +408,6 @@ class App(_PlotSettingsMixin, _GroupEditorMixin, _UpdateCheckMixin):
 
 
     # ---------- Stage Toolbar ----------
-    def _stage_icon(self, name, *, disabled=False):
-        """A button's picture (gui.utils.toolbar_icons), kept alive with the
-        window; '' when it cannot be drawn (the button then shows its name
-        alone)."""
-        from gui.utils.toolbar_icons import icon_photo
-        icons = self.__dict__.setdefault('_stage_icons', {})
-        if (name, disabled) not in icons:
-            icons[(name, disabled)] = icon_photo(name, disabled=disabled)
-        return icons[(name, disabled)] or ''
-
-    def _shortcut_icon(self, name):
-        """The picture of a shortcut button that starts disabled: the
-        colour picture, and the grey one while the button is disabled."""
-        on, off = self._stage_icon(name), self._stage_icon(name, disabled=True)
-        return (on, 'disabled', off) if on and off else on
-
     def create_stage_toolbar(self):
         stage_frame = ttk.Frame(self.root)
         stage_frame.pack(side=tk.TOP, fill=tk.X, padx=5, pady=5)
@@ -428,21 +417,21 @@ class App(_PlotSettingsMixin, _GroupEditorMixin, _UpdateCheckMixin):
         style.configure('ActiveStage.TButton', font=('Arial', 10, 'bold'))
 
         self.btn_visualization = ttk.Button(
-            stage_frame, text="1. Visualization", image=self._stage_icon('visualization'), compound=tk.LEFT,
+            stage_frame, text="1. Visualization", **icon(stage_frame, 'visualization'),
             command=lambda: self.switch_stage('visualization'),
             style='ActiveStage.TButton'
         )
         self.btn_visualization.pack(side=tk.LEFT, padx=2)
 
         self.btn_peak_detection = ttk.Button(
-            stage_frame, text="2. Signal Detection", image=self._stage_icon('peak_detection'), compound=tk.LEFT,
+            stage_frame, text="2. Signal Detection", **icon(stage_frame, 'peak_detection'),
             command=lambda: self.switch_stage('peak_detection'),
             style='Stage.TButton'
         )
         self.btn_peak_detection.pack(side=tk.LEFT, padx=2)
 
         self.btn_annotation = ttk.Button(
-            stage_frame, text="3. Annotation", image=self._stage_icon('annotation'), compound=tk.LEFT,
+            stage_frame, text="3. Annotation", **icon(stage_frame, 'annotation'),
             command=lambda: self.switch_stage('annotation'),
             style='Stage.TButton'
         )
@@ -459,14 +448,14 @@ class App(_PlotSettingsMixin, _GroupEditorMixin, _UpdateCheckMixin):
             self.btn_mcr_analysis.pack(side=tk.LEFT, padx=2)
 
         self.btn_quantification = ttk.Button(
-            stage_frame, text="4. Quantification", image=self._stage_icon('quantification'), compound=tk.LEFT,
+            stage_frame, text="4. Quantification", **icon(stage_frame, 'quantification'),
             command=lambda: self.switch_stage('quantification'),
             style='Stage.TButton'
         )
         self.btn_quantification.pack(side=tk.LEFT, padx=2)
 
         self.btn_statistics = ttk.Button(
-            stage_frame, text="5. Statistics", image=self._stage_icon('statistics'), compound=tk.LEFT,
+            stage_frame, text="5. Statistics", **icon(stage_frame, 'statistics'),
             command=lambda: self.switch_stage('statistics'),
             style='Stage.TButton'
         )
@@ -651,26 +640,26 @@ class App(_PlotSettingsMixin, _GroupEditorMixin, _UpdateCheckMixin):
         _btn_bar.pack(side=tk.BOTTOM, fill=tk.X, padx=4, pady=4)
 
         self.btn_peak_list = ttk.Button(
-            _btn_bar, text="Signal List", image=self._shortcut_icon('signal_list'), compound=tk.LEFT,
+            _btn_bar, text="Signal List", **icon(_btn_bar, 'signal_list'),
             command=self.open_peak_list, state="disabled")
         self.btn_peak_list.pack(side=tk.LEFT, padx=4)
 
         self.btn_annot_shortcut = ttk.Button(
-            _btn_bar, text="Annotation Results", image=self._shortcut_icon('annotation_results'),
-            compound=tk.LEFT, command=self.open_annot_shortcut, state="disabled")
+            _btn_bar, text="Annotation Results", **icon(_btn_bar, 'annotation_results'),
+            command=self.open_annot_shortcut, state="disabled")
         self.btn_annot_shortcut.pack(side=tk.LEFT, padx=4)
 
         # Enabled once a quantification exists (refresh_stocsy_button): the
         # window audits what the quantification measured.
         self.btn_stocsy_shortcut = ttk.Button(
-            _btn_bar, text="STOCSY", image=self._shortcut_icon('stocsy'), compound=tk.LEFT,
+            _btn_bar, text="STOCSY", **icon(_btn_bar, 'stocsy'),
             command=self.open_stocsy, state="disabled")
         self.btn_stocsy_shortcut.pack(side=tk.LEFT, padx=4)
 
         # Enabled by refresh_deconv_button once a quantification resolved a
         # window by shape (ADR-015); opens the review of what was decided.
         self.btn_deconv_shortcut = ttk.Button(
-            _btn_bar, text="Deconvolution", image=self._shortcut_icon('deconvolution'), compound=tk.LEFT,
+            _btn_bar, text="Deconvolution", **icon(_btn_bar, 'deconvolution'),
             command=self.open_deconv_shortcut, state="disabled")
         self.btn_deconv_shortcut.pack(side=tk.LEFT, padx=4)
 
@@ -757,9 +746,9 @@ class App(_PlotSettingsMixin, _GroupEditorMixin, _UpdateCheckMixin):
             result[0] = fmt
             dlg.destroy()
 
-        ttk.Button(btn_frame, text='📄  CSV / TXT file',
+        ttk.Button(btn_frame, text='CSV / TXT file', **icon(btn_frame, 'document'),
                    width=22, command=lambda: _pick('csv')).pack(side='left', padx=6)
-        ttk.Button(btn_frame, text='📁  Bruker NMR folder',
+        ttk.Button(btn_frame, text='Bruker NMR folder', **icon(btn_frame, 'folder'),
                    width=22, command=lambda: _pick('bruker')).pack(side='left', padx=6)
         dlg.bind('<Escape>', lambda e: dlg.destroy())
         sw, sh = self.root.winfo_screenwidth(), self.root.winfo_screenheight()
