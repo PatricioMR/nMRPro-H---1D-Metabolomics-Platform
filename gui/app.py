@@ -403,14 +403,21 @@ class App(_PlotSettingsMixin, _GroupEditorMixin, _UpdateCheckMixin):
 
 
     # ---------- Stage Toolbar ----------
-    def _stage_icon(self, stage):
-        """The stage's toolbar picture, kept alive with the window; '' when
-        it cannot be drawn (the button then shows its name alone)."""
-        from gui.utils.stage_icons import stage_photo
+    def _stage_icon(self, name, *, disabled=False):
+        """A button's picture (gui.utils.toolbar_icons), kept alive with the
+        window; '' when it cannot be drawn (the button then shows its name
+        alone)."""
+        from gui.utils.toolbar_icons import icon_photo
         icons = self.__dict__.setdefault('_stage_icons', {})
-        if stage not in icons:
-            icons[stage] = stage_photo(stage)
-        return icons[stage] or ''
+        if (name, disabled) not in icons:
+            icons[(name, disabled)] = icon_photo(name, disabled=disabled)
+        return icons[(name, disabled)] or ''
+
+    def _shortcut_icon(self, name):
+        """The picture of a shortcut button that starts disabled: the
+        colour picture, and the grey one while the button is disabled."""
+        on, off = self._stage_icon(name), self._stage_icon(name, disabled=True)
+        return (on, 'disabled', off) if on and off else on
 
     def create_stage_toolbar(self):
         stage_frame = ttk.Frame(self.root)
@@ -644,26 +651,26 @@ class App(_PlotSettingsMixin, _GroupEditorMixin, _UpdateCheckMixin):
         _btn_bar.pack(side=tk.BOTTOM, fill=tk.X, padx=4, pady=4)
 
         self.btn_peak_list = ttk.Button(
-            _btn_bar, text="📋 Signal List",
+            _btn_bar, text="Signal List", image=self._shortcut_icon('signal_list'), compound=tk.LEFT,
             command=self.open_peak_list, state="disabled")
         self.btn_peak_list.pack(side=tk.LEFT, padx=4)
 
         self.btn_annot_shortcut = ttk.Button(
-            _btn_bar, text="🔬 Annotation Results",
-            command=self.open_annot_shortcut, state="disabled")
+            _btn_bar, text="Annotation Results", image=self._shortcut_icon('annotation_results'),
+            compound=tk.LEFT, command=self.open_annot_shortcut, state="disabled")
         self.btn_annot_shortcut.pack(side=tk.LEFT, padx=4)
 
         # Enabled once a quantification exists (refresh_stocsy_button): the
         # window audits what the quantification measured.
         self.btn_stocsy_shortcut = ttk.Button(
-            _btn_bar, text="🔗 STOCSY",
+            _btn_bar, text="STOCSY", image=self._shortcut_icon('stocsy'), compound=tk.LEFT,
             command=self.open_stocsy, state="disabled")
         self.btn_stocsy_shortcut.pack(side=tk.LEFT, padx=4)
 
         # Enabled by refresh_deconv_button once a quantification resolved a
         # window by shape (ADR-015); opens the review of what was decided.
         self.btn_deconv_shortcut = ttk.Button(
-            _btn_bar, text="🔀 Deconvolution",
+            _btn_bar, text="Deconvolution", image=self._shortcut_icon('deconvolution'), compound=tk.LEFT,
             command=self.open_deconv_shortcut, state="disabled")
         self.btn_deconv_shortcut.pack(side=tk.LEFT, padx=4)
 
