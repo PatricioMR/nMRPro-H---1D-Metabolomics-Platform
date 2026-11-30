@@ -1,7 +1,7 @@
 {
  "500": {
-  "software": "NMRPro-H v0.84 Beta",
-  "date": "2026-11-06",
+  "software": "NMRPro-H v0.9 Beta",
+  "date": "2026-11-30",
   "database": "BMRB_Metabolomics_Mammalian_v05.db",
   "generator": "gissmo",
   "design": {
@@ -26,108 +26,108 @@
     "runs": 3,
     "levels": {
      "1": {
-      "real": 3,
-      "false": 17,
-      "precision": 0.15,
-      "error_median": 0.4245120143806829,
-      "error_p90": 0.4587810502973496
+      "real": 4,
+      "false": 34,
+      "precision": 0.10526315789473684,
+      "error_median": 0.33866881234092383,
+      "error_p90": 0.45765228135886704
      },
      "2": {
-      "real": 22,
+      "real": 19,
       "false": 1,
-      "precision": 0.9565217391304348,
-      "error_median": 0.1038479085265504,
-      "error_p90": 0.22866624493335622
+      "precision": 0.95,
+      "error_median": 0.0797775159087371,
+      "error_p90": 0.24949028209043905
      },
      "3": {
-      "real": 26,
-      "false": 1,
-      "precision": 0.9629629629629629,
-      "error_median": 0.14349822384365776,
-      "error_p90": 0.2671878748695926
+      "real": 29,
+      "false": 0,
+      "precision": 1.0,
+      "error_median": 0.1312474198985819,
+      "error_p90": 0.29657768179050636
      }
     },
     "peaks": 86.5,
-    "found": 0.9444444444444444,
+    "found": 0.9629629629629629,
     "recall_2plus": 0.8888888888888888,
-    "precision_2plus": 0.96,
-    "false_per_run": 6.333333333333333,
-    "error_median": 0.1418120491103722,
-    "error_p90": 0.29736064837530835
+    "precision_2plus": 0.9795918367346939,
+    "false_per_run": 11.666666666666666,
+    "error_median": 0.1310644147267854,
+    "error_p90": 0.30162150007457406
    },
    "50": {
     "analytes": 50,
     "runs": 3,
     "levels": {
      "1": {
-      "real": 32,
-      "false": 47,
-      "precision": 0.4050632911392405,
-      "error_median": 0.265134872133079,
-      "error_p90": 0.6906631984697029
+      "real": 33,
+      "false": 76,
+      "precision": 0.30275229357798167,
+      "error_median": 0.25023912729738773,
+      "error_p90": 0.7309588807528546
      },
      "2": {
       "real": 49,
       "false": 5,
       "precision": 0.9074074074074074,
-      "error_median": 0.16194345627148105,
-      "error_p90": 0.4947272683177063
+      "error_median": 0.1619605964032328,
+      "error_p90": 0.538669586421027
      },
      "3": {
-      "real": 45,
+      "real": 51,
       "false": 1,
-      "precision": 0.9782608695652174,
-      "error_median": 0.12911023899968094,
-      "error_p90": 0.2982224471465351
+      "precision": 0.9807692307692307,
+      "error_median": 0.11103154342467236,
+      "error_p90": 0.35824368275001617
      }
     },
     "peaks": 187.0,
-    "found": 0.84,
-    "recall_2plus": 0.6266666666666667,
-    "precision_2plus": 0.94,
-    "false_per_run": 17.666666666666668,
-    "error_median": 0.1510361008682071,
-    "error_p90": 0.4830434998097346
+    "found": 0.8866666666666667,
+    "recall_2plus": 0.6666666666666666,
+    "precision_2plus": 0.9433962264150944,
+    "false_per_run": 27.333333333333332,
+    "error_median": 0.15738975178200226,
+    "error_p90": 0.5233664979682134
    },
    "100": {
     "analytes": 100,
     "runs": 3,
     "levels": {
      "1": {
-      "real": 52,
-      "false": 54,
-      "precision": 0.49056603773584906,
-      "error_median": 0.282848901651946,
-      "error_p90": 2.314800400187403
+      "real": 67,
+      "false": 100,
+      "precision": 0.40119760479041916,
+      "error_median": 0.3519471830858041,
+      "error_p90": 2.341583098291603
      },
      "2": {
-      "real": 135,
-      "false": 14,
-      "precision": 0.9060402684563759,
-      "error_median": 0.2123637275711756,
-      "error_p90": 0.7655176438281834
+      "real": 132,
+      "false": 15,
+      "precision": 0.8979591836734694,
+      "error_median": 0.15971855695063783,
+      "error_p90": 0.7118496834012692
      },
      "3": {
-      "real": 46,
-      "false": 3,
-      "precision": 0.9387755102040817,
-      "error_median": 0.17561018785218588,
-      "error_p90": 0.5435230488413667
+      "real": 55,
+      "false": 1,
+      "precision": 0.9821428571428571,
+      "error_median": 0.14670785855414165,
+      "error_p90": 0.6008287755907495
      }
     },
     "peaks": 271.5,
-    "found": 0.7766666666666666,
-    "recall_2plus": 0.6033333333333334,
-    "precision_2plus": 0.9141414141414141,
-    "false_per_run": 23.666666666666668,
-    "error_median": 0.2123637275711756,
-    "error_p90": 0.7984438196852678
+    "found": 0.8466666666666667,
+    "recall_2plus": 0.6233333333333333,
+    "precision_2plus": 0.9211822660098522,
+    "false_per_run": 38.666666666666664,
+    "error_median": 0.18260836353154927,
+    "error_p90": 0.8652658538218194
    }
   }
  },
  "600": {
-  "software": "NMRPro-H v0.84 Beta",
-  "date": "2026-11-06",
+  "software": "NMRPro-H v0.9 Beta",
+  "date": "2026-11-30",
   "database": "BMRB_Metabolomics_Mammalian_v05.db",
   "generator": "gissmo",
   "design": {
@@ -152,102 +152,102 @@
     "runs": 3,
     "levels": {
      "1": {
-      "real": 5,
-      "false": 24,
-      "precision": 0.1724137931034483,
-      "error_median": 0.10235111836363708,
-      "error_p90": 0.3203071554030074
+      "real": 4,
+      "false": 49,
+      "precision": 0.07547169811320754,
+      "error_median": 0.3477948555590558,
+      "error_p90": 0.4107264599754181
      },
      "2": {
-      "real": 21,
+      "real": 20,
       "false": 0,
       "precision": 1.0,
-      "error_median": 0.061046039523925066,
-      "error_p90": 0.27704975946710336
+      "error_median": 0.03693326711081954,
+      "error_p90": 0.29665952023536785
      },
      "3": {
-      "real": 26,
+      "real": 30,
       "false": 0,
       "precision": 1.0,
-      "error_median": 0.08052897513344157,
-      "error_p90": 0.25574231114761314
+      "error_median": 0.1209011727312547,
+      "error_p90": 0.29074966655369416
      }
     },
     "peaks": 91.83333333333333,
-    "found": 0.9629629629629629,
-    "recall_2plus": 0.8703703703703703,
+    "found": 1.0,
+    "recall_2plus": 0.9259259259259259,
     "precision_2plus": 1.0,
-    "false_per_run": 8.0,
-    "error_median": 0.07212545330999584,
-    "error_p90": 0.27608913297102833
+    "false_per_run": 16.333333333333332,
+    "error_median": 0.09307041441140187,
+    "error_p90": 0.3206585303822675
    },
    "50": {
     "analytes": 50,
     "runs": 3,
     "levels": {
      "1": {
-      "real": 42,
-      "false": 46,
-      "precision": 0.4772727272727273,
-      "error_median": 0.21047438722062403,
-      "error_p90": 0.5899821488333756
+      "real": 35,
+      "false": 86,
+      "precision": 0.2892561983471074,
+      "error_median": 0.1946774433258709,
+      "error_p90": 0.7847381132357323
      },
      "2": {
-      "real": 48,
+      "real": 57,
       "false": 5,
-      "precision": 0.9056603773584906,
-      "error_median": 0.1821325668805353,
-      "error_p90": 0.496140968844445
+      "precision": 0.9193548387096774,
+      "error_median": 0.11988505153492096,
+      "error_p90": 0.38775795140772307
      },
      "3": {
-      "real": 44,
+      "real": 50,
       "false": 0,
       "precision": 1.0,
-      "error_median": 0.11366398360689839,
-      "error_p90": 0.24397283287148455
+      "error_median": 0.13306691681142724,
+      "error_p90": 0.354868610201563
      }
     },
     "peaks": 195.5,
-    "found": 0.8933333333333333,
-    "recall_2plus": 0.6133333333333333,
-    "precision_2plus": 0.9484536082474226,
-    "false_per_run": 17.0,
-    "error_median": 0.1577772571941454,
-    "error_p90": 0.49922052286586527
+    "found": 0.9466666666666667,
+    "recall_2plus": 0.7133333333333334,
+    "precision_2plus": 0.9553571428571429,
+    "false_per_run": 30.333333333333332,
+    "error_median": 0.13631346271982983,
+    "error_p90": 0.48241642879305496
    },
    "100": {
     "analytes": 100,
     "runs": 3,
     "levels": {
      "1": {
-      "real": 51,
-      "false": 40,
-      "precision": 0.5604395604395604,
-      "error_median": 0.2413095657614468,
-      "error_p90": 1.0
+      "real": 60,
+      "false": 83,
+      "precision": 0.4195804195804196,
+      "error_median": 0.2825345860647078,
+      "error_p90": 1.199739694073702
      },
      "2": {
-      "real": 139,
-      "false": 8,
-      "precision": 0.9455782312925171,
-      "error_median": 0.16260428230031088,
-      "error_p90": 0.6030104796659421
+      "real": 133,
+      "false": 10,
+      "precision": 0.9300699300699301,
+      "error_median": 0.12555809133412843,
+      "error_p90": 0.5525109137080516
      },
      "3": {
-      "real": 64,
+      "real": 77,
       "false": 0,
       "precision": 1.0,
-      "error_median": 0.11375831055867264,
-      "error_p90": 0.34675269056855046
+      "error_median": 0.12224896442818756,
+      "error_p90": 0.3755493113431682
      }
     },
     "peaks": 290.3333333333333,
-    "found": 0.8466666666666667,
-    "recall_2plus": 0.6766666666666666,
-    "precision_2plus": 0.9620853080568721,
-    "false_per_run": 16.0,
-    "error_median": 0.15508649856034648,
-    "error_p90": 0.6469608324059839
+    "found": 0.9,
+    "recall_2plus": 0.7,
+    "precision_2plus": 0.9545454545454546,
+    "false_per_run": 31.0,
+    "error_median": 0.15743041155684845,
+    "error_p90": 0.7071422086068865
    }
   }
  }
