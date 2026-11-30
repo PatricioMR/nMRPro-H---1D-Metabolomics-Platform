@@ -133,3 +133,54 @@ def plot_multiple_spectra(ax, ppm, intensities_matrix, sample_names, sample_labe
             framealpha=0.85,
             handlelength=1.2)
         legend.set_draggable(True)
+
+# What the main view opens on: the internal standard at 0 ppm up to the start
+# of the water, where the metabolites of a biofluid or extract stand.
+VIEW_PPM = (5.0, -0.1)
+# Height: most peaks in full, not the tallest one. The tallest in this range
+# is usually the standard or a buffer line, and scaled to it the rest of the
+# spectrum lay flat along the axis.
+VIEW_TOP_PERCENTILE = 90.0
+VIEW_HEADROOM = 1.15
+VIEW_PEAK_PROMINENCE_SIGMA = 10.0
+VIEW_STANDARD_HALF_PPM = 0.05
+
+
+def default_view(ppm, intensities, *, excluded=(), standard_ppm=0.0):
+    """``(xlim, ylim)`` the main spectrum opens on; either is None when the
+    data does not support it (then matplotlib's own limits stand).
+
+    x runs VIEW_PPM, high to low, clipped to the data. y reaches
+    VIEW_HEADROOM above the VIEW_TOP_PERCENTILE-th percentile of the heights
+    of the peaks shown in that range (the tallest of the plotted samples at
+    each point), leaving out the ``excluded`` regions (``(lo, hi)`` ppm, the
+    water) and the standard: a tenth of the peaks reach above the frame.
+    """
+    import numpy as np
+    from scipy.signal import find_peaks
+    ppm = np.asarray(ppm, dtype=float)
+    y = np.asarray(intensities, dtype=float)
+    if y.ndim == 1:
+        y = y[:, None]
+    hi = min(VIEW_PPM[0], float(np.nanmax(ppm)))
+    lo = max(VIEW_PPM[1], float(np.nanmin(ppm)))
+    if not hi > lo:
+        return None, None
+    sel = (ppm >= lo) & (ppm <= hi)
+    trace = np.nanmax(y[sel], axis=1)
+    at = ppm[sel]
+    if trace.size < 8 or not np.isfinite(trace).any():
+        return (hi, lo), None
+    trace = np.nan_to_num(trace)
+    # the noise from the point-to-point differences: the lines barely move it
+    sigma = float(np.median(np.abs(np.diff(trace)))) / (0.6745 * np.sqrt(2.0))
+    idx, _ = find_peaks(trace, prominence=VIEW_PEAK_PROMINENCE_SIGMA * max(sigma, 1e-12))
+    keep = [i for i in idx
+            if abs(at[i] - standard_ppm) > VIEW_STANDARD_HALF_PPM
+            and not any(min(a, b) <= at[i] <= max(a, b) for a, b in excluded or ())]
+    if not keep:
+        return (hi, lo), None
+    top = VIEW_HEADROOM * float(np.percentile(trace[keep], VIEW_TOP_PERCENTILE))
+    if not top > 0:
+        return (hi, lo), None
+    return (hi, lo), (-0.05 * top, top)

@@ -25,7 +25,7 @@ from data.loader import load_all_samples
 from data.bruker_loader import load_bruker_dataset
 from gui._bruker_import_dialog import _BrukerImportDialog
 from gui._sample_editor import SampleEditorDialog
-from plotting.spectrum import plot_spectrum, plot_multiple_spectra
+from plotting.spectrum import default_view, plot_spectrum, plot_multiple_spectra
 from gui.stages.visualization_stage import VisualizationStage
 from gui.stages.peak_detection_stage import PeakDetectionStage
 from gui.stages.annotation_stage import AnnotationStage
@@ -403,6 +403,15 @@ class App(_PlotSettingsMixin, _GroupEditorMixin, _UpdateCheckMixin):
 
 
     # ---------- Stage Toolbar ----------
+    def _stage_icon(self, stage):
+        """The stage's toolbar picture, kept alive with the window; '' when
+        it cannot be drawn (the button then shows its name alone)."""
+        from gui.utils.stage_icons import stage_photo
+        icons = self.__dict__.setdefault('_stage_icons', {})
+        if stage not in icons:
+            icons[stage] = stage_photo(stage)
+        return icons[stage] or ''
+
     def create_stage_toolbar(self):
         stage_frame = ttk.Frame(self.root)
         stage_frame.pack(side=tk.TOP, fill=tk.X, padx=5, pady=5)
@@ -412,21 +421,21 @@ class App(_PlotSettingsMixin, _GroupEditorMixin, _UpdateCheckMixin):
         style.configure('ActiveStage.TButton', font=('Arial', 10, 'bold'))
 
         self.btn_visualization = ttk.Button(
-            stage_frame, text="1. 📊 Visualization",
+            stage_frame, text="1. Visualization", image=self._stage_icon('visualization'), compound=tk.LEFT,
             command=lambda: self.switch_stage('visualization'),
             style='ActiveStage.TButton'
         )
         self.btn_visualization.pack(side=tk.LEFT, padx=2)
 
         self.btn_peak_detection = ttk.Button(
-            stage_frame, text="2. 🔍 Signal Detection",
+            stage_frame, text="2. Signal Detection", image=self._stage_icon('peak_detection'), compound=tk.LEFT,
             command=lambda: self.switch_stage('peak_detection'),
             style='Stage.TButton'
         )
         self.btn_peak_detection.pack(side=tk.LEFT, padx=2)
 
         self.btn_annotation = ttk.Button(
-            stage_frame, text="3. 🧪 Annotation",
+            stage_frame, text="3. Annotation", image=self._stage_icon('annotation'), compound=tk.LEFT,
             command=lambda: self.switch_stage('annotation'),
             style='Stage.TButton'
         )
@@ -435,7 +444,7 @@ class App(_PlotSettingsMixin, _GroupEditorMixin, _UpdateCheckMixin):
         # Parked (app_paths.DECONVOLUTION_ENABLED); unnumbered so the five
         # stages that ship read 1-5.
         self.btn_mcr_analysis = ttk.Button(
-            stage_frame, text="🔀 JG-Deconv",
+            stage_frame, text="JG-Deconv",
             command=lambda: self.switch_stage('j_resolve'),
             style='Stage.TButton'
         )
@@ -443,14 +452,14 @@ class App(_PlotSettingsMixin, _GroupEditorMixin, _UpdateCheckMixin):
             self.btn_mcr_analysis.pack(side=tk.LEFT, padx=2)
 
         self.btn_quantification = ttk.Button(
-            stage_frame, text="4. ⚗ Quantification",
+            stage_frame, text="4. Quantification", image=self._stage_icon('quantification'), compound=tk.LEFT,
             command=lambda: self.switch_stage('quantification'),
             style='Stage.TButton'
         )
         self.btn_quantification.pack(side=tk.LEFT, padx=2)
 
         self.btn_statistics = ttk.Button(
-            stage_frame, text="5. 📊 Statistics",
+            stage_frame, text="5. Statistics", image=self._stage_icon('statistics'), compound=tk.LEFT,
             command=lambda: self.switch_stage('statistics'),
             style='Stage.TButton'
         )
@@ -1059,6 +1068,7 @@ class App(_PlotSettingsMixin, _GroupEditorMixin, _UpdateCheckMixin):
                     self.canvas.draw()
                     return
 
+                shown = self.all_intensities[:, selected]
                 if len(selected) == 1:
                     idx = selected[0]
                     sample = self.samples_info[idx]
@@ -1077,6 +1087,7 @@ class App(_PlotSettingsMixin, _GroupEditorMixin, _UpdateCheckMixin):
                                           settings=self.plot_settings)
             else:
                 # Fallback: plot all samples
+                shown = self.all_intensities
                 plot_multiple_spectra(self.ax, self.ppm, self.all_intensities,
                                       [s['name'] for s in self.samples_info],
                                       [s['label'] for s in self.samples_info],
@@ -1084,15 +1095,40 @@ class App(_PlotSettingsMixin, _GroupEditorMixin, _UpdateCheckMixin):
                                       settings=self.plot_settings)
         else:
             # In peak_detection / annotation stages, plot all samples
+            shown = self.all_intensities
             plot_multiple_spectra(self.ax, self.ppm, self.all_intensities,
                                   [s['name'] for s in self.samples_info],
                                   [s['label'] for s in self.samples_info],
                                   self.group_colors, show_legend=self.show_legend.get(),
                                   settings=self.plot_settings)
 
+        self._apply_default_view(shown)
         self.apply_axes_settings()
         self.status_label.config(text=f"Showing data")
         self.canvas.draw()
+
+    def _apply_default_view(self, shown):
+        """Open on the internal standard up to the water, tall enough for
+        most peaks (plotting.spectrum.default_view). Limits set in Axes
+        Settings are applied after this and win."""
+        from processing.spectral_regions import DEFAULT_EXCLUDED_REGIONS, parse_regions
+        pd = self.stages.get('peak_detection')
+        try:
+            excluded = parse_regions(pd.excluded_regions_var.get())
+        except (AttributeError, ValueError, tk.TclError):
+            excluded = list(DEFAULT_EXCLUDED_REGIONS)
+        try:
+            standard = float(self.stages['quantification'].ref_ppm_var.get())
+        except (KeyError, AttributeError, ValueError, tk.TclError):
+            standard = 0.0
+        xlim, ylim = default_view(self.ppm, shown, excluded=excluded, standard_ppm=standard)
+        if xlim is not None:
+            self.ax.set_xlim(*xlim)
+        if ylim is not None:
+            self.ax.set_ylim(*ylim)
+        toolbar = getattr(self, 'toolbar', None)
+        if toolbar is not None:
+            toolbar.update()                 # Home returns to this view
 
     # ── Visualizador 2D dedicado (estilo TopSpin) ─────────────────────────────
     # Canvas próprio sobreposto à área direita (padrão do j_resolve_stage):

@@ -342,13 +342,13 @@ def _ask_search_mode(parent_widget):
         result[0] = v
         dlg.destroy()
 
+    # No fixed width: sized in characters, a button cut its own label.
     tk.Button(
         bf,
-        text='♻  Reset & start over',
+        text='Reset and start over',
         font=('TkDefaultFont', 9),
-        width=28,
-        relief='groove',
-        command=lambda: _choose('reset')).pack(pady=4)
+        relief='groove', padx=10, pady=3,
+        command=lambda: _choose('reset')).pack(pady=4, fill='x')
     tk.Label(
         bf,
         text='Discards all marks, Good/Bad annotations\nand previous matches.',
@@ -359,11 +359,10 @@ def _ask_search_mode(parent_widget):
 
     tk.Button(
         bf,
-        text='🔍  Search only new / unmarked signals',
+        text='Search only new / unmarked signals',
         font=('TkDefaultFont', 9),
-        width=28,
-        relief='groove',
-        command=lambda: _choose('incremental')).pack(pady=4)
+        relief='groove', padx=10, pady=3,
+        command=lambda: _choose('incremental')).pack(pady=4, fill='x')
     tk.Label(
         bf,
         text='Keeps existing Good annotations.\nSearches signals without a confirmed Good match.',
