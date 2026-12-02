@@ -153,7 +153,7 @@ _ASSETS = [{'name': n, 'url': 'https://x/' + n, 'size': 1, 'sha256': 'ab'}
                      'NMRPro-H-v0.90-linux-x86_64.tar.gz',
                      'NMRPro-H-v0.90-macOS-arm64.dmg',
                      'NMRPro-H-v0.90-macOS-x86_64.dmg',
-                     'NMRPro-H_Installation_Guide_v0.89.pdf')]
+                     'NMRPro-H_Installation_Guide.pdf')]
 
 
 @pytest.mark.parametrize('system, machine, appimage, expected', [
