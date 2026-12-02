@@ -68,7 +68,7 @@ the result.
 - **The validation is built in**: simulated spectra of known composition,
   exported run by run so every figure can be audited (see [Validation](#validation)).
 
-> **Status: Beta (v0.88).** The pipeline below is the one validated end to end.
+> **Status: Beta (v0.9).** The pipeline below is the one validated end to end.
 > MCR-based deconvolution stages are kept in the code, tested, and switched off
 > (`DECONVOLUTION_ENABLED` in [`app_paths.py`](app_paths.py)) until they have
 > their own validation.
@@ -349,15 +349,10 @@ with the annotated candidates that could fill them
 
 ## Validation
 
-All figures below were measured with default settings. The quality table is from
-the v0.84 engine: the same analytes and amounts as v0.83, with the dots of the
-co-variation steps (ADR-097, ADR-101). The composition series are from v0.83 (joint
-fit amplitude cap, ADR-094; peak counts unchanged since v0.75), so their dots are
-from before those steps. The mechanism and quantification step tables are from
-v0.8. The v0.88 engine gives the standard tubes of 18, 75 and 100 analytes (seeds
-0-2, 500 and 600 MHz) back row by row as v0.84, but for three amounts of the
-cascade, with the same dots. Every run is exported with its project file,
-per-sample truth and per-analyte results.
+All figures below were measured with default settings on the v0.9 engine, which
+reads every study twice and keeps what both readings agree on (ADR-111), except
+the mechanism table, which is from v0.8 and was not measured again. Every run is
+exported with its project file, per-sample truth and per-analyte results.
 
 ### Quality table printed in the PDF
 
@@ -369,12 +364,12 @@ project in; see `processing/peak_count.py`):
 
 | Field | Analytes | Peaks | Found | False per tube | Median error | p90 error | ●●● real / false | ●● real / false | ● real / false |
 |---|---|---|---|---|---|---|---|---|---|
-| 600 MHz | 18 | 92 | 96 ± 3% | 8.0 ± 0.0 | 7 ± 1% | 26 ± 9% | 8.7 ± 0.6 / 0.0 ± 0.0 | 7.0 ± 1.0 / 0.0 ± 0.0 | 1.7 ± 0.6 / 8.0 ± 0.0 |
-| 600 MHz | 50 | 196 | 89 ± 6% | 17.0 ± 6.6 | 16 ± 1% | 51 ± 16% | 14.7 ± 1.2 / 0.0 ± 0.0 | 16.0 ± 1.7 / 1.7 ± 1.5 | 14.0 ± 3.6 / 15.3 ± 5.1 |
-| 600 MHz | 100 | 290 | 85 ± 4% | 16.0 ± 1.7 | 16 ± 1% | 66 ± 9% | 21.3 ± 2.9 / 0.0 ± 0.0 | 46.3 ± 4.2 / 2.7 ± 0.6 | 17.0 ± 7.2 / 13.3 ± 2.1 |
-| 500 MHz | 18 | 87 | 94 ± 6% | 6.3 ± 1.5 | 13 ± 4% | 30 ± 12% | 8.7 ± 1.5 / 0.3 ± 0.6 | 7.3 ± 0.6 / 0.3 ± 0.6 | 1.0 ± 1.7 / 5.7 ± 0.6 |
-| 500 MHz | 50 | 187 | 84 ± 7% | 17.7 ± 3.8 | 17 ± 8% | 44 ± 16% | 15.0 ± 3.6 / 0.3 ± 0.6 | 16.3 ± 6.8 / 1.7 ± 0.6 | 10.7 ± 1.5 / 15.7 ± 3.1 |
-| 500 MHz | 100 | 272 | 78 ± 7% | 23.7 ± 5.7 | 22 ± 2% | 81 ± 4% | 15.3 ± 2.1 / 1.0 ± 0.0 | 45.0 ± 2.0 / 4.7 ± 3.2 | 17.3 ± 5.7 / 18.0 ± 4.6 |
+| 600 MHz | 18 | 92 | 100 ± 0% | 16.3 ± 2.3 | 10 ± 1% | 32 ± 1% | 10.0 ± 1.0 / 0.0 ± 0.0 | 6.7 ± 0.6 / 0.0 ± 0.0 | 1.3 ± 0.6 / 16.3 ± 2.3 |
+| 600 MHz | 50 | 196 | 95 ± 1% | 30.3 ± 4.2 | 14 ± 2% | 46 ± 6% | 16.7 ± 0.6 / 0.0 ± 0.0 | 19.0 ± 3.6 / 1.7 ± 2.1 | 11.7 ± 4.0 / 28.7 ± 2.1 |
+| 600 MHz | 100 | 290 | 90 ± 2% | 31.0 ± 3.6 | 15 ± 4% | 66 ± 20% | 25.7 ± 5.0 / 0.0 ± 0.0 | 44.3 ± 2.1 / 3.3 ± 4.2 | 20.0 ± 4.6 / 27.7 ± 4.0 |
+| 500 MHz | 18 | 87 | 96 ± 3% | 11.7 ± 1.5 | 12 ± 5% | 29 ± 3% | 9.7 ± 1.5 / 0.0 ± 0.0 | 6.3 ± 0.6 / 0.3 ± 0.6 | 1.3 ± 1.5 / 11.3 ± 1.5 |
+| 500 MHz | 50 | 187 | 89 ± 2% | 27.3 ± 2.5 | 18 ± 9% | 52 ± 18% | 17.0 ± 2.6 / 0.3 ± 0.6 | 16.3 ± 5.9 / 1.7 ± 0.6 | 11.0 ± 3.5 / 25.3 ± 2.1 |
+| 500 MHz | 100 | 272 | 85 ± 6% | 38.7 ± 7.5 | 17 ± 4% | 85 ± 11% | 18.3 ± 3.8 / 0.3 ± 0.6 | 44.0 ± 1.7 / 5.0 ± 1.0 | 22.3 ± 5.7 / 33.3 ± 6.0 |
 
 Found = analytes in the tube reported with a concentration / analytes in the
 tube. Error = |measured / true − 1| of the found analytes; the median and p90
@@ -386,12 +381,12 @@ Random compositions 200–204, mean ± SD of the 5 tubes:
 
 | Analytes | 600 MHz recovery | 600 MHz false | 600 MHz median error | 500 MHz recovery | 500 MHz false | 500 MHz median error |
 |---|---|---|---|---|---|---|
-| 18 | 73 ± 28% | 8.0 ± 4.2 | 15 ± 5% | 86 ± 10% | 6.2 ± 1.6 | 20 ± 7% |
-| 50 | 82 ± 7% | 13.6 ± 1.9 | 18 ± 3% | 81 ± 8% | 14.8 ± 6.1 | 25 ± 0% |
-| 75 | 77 ± 5% | 23.6 ± 4.7 | 19 ± 2% | 74 ± 5% | 26.4 ± 5.4 | 24 ± 3% |
-| 100 | 78 ± 2% | 21.0 ± 5.0 | 18 ± 5% | 74 ± 5% | 25.6 ± 2.7 | 23 ± 4% |
-| 150 | 75 ± 4% | 27.0 ± 6.2 | 21 ± 4% | 71 ± 6% | 27.6 ± 5.2 | 27 ± 5% |
-| 200 | 70 ± 4% | 19.2 ± 6.2 | 26 ± 4% | 69 ± 4% | 17.4 ± 4.6 | 32 ± 7% |
+| 18 | 92 ± 8% | 13.0 ± 4.5 | 15 ± 5% | 88 ± 11% | 12.6 ± 1.7 | 23 ± 9% |
+| 50 | 88 ± 5% | 23.0 ± 1.4 | 20 ± 2% | 88 ± 6% | 26.2 ± 7.6 | 25 ± 6% |
+| 75 | 85 ± 3% | 34.0 ± 4.9 | 21 ± 5% | 82 ± 4% | 37.4 ± 4.0 | 23 ± 2% |
+| 100 | 83 ± 3% | 36.2 ± 5.1 | 21 ± 5% | 83 ± 5% | 37.2 ± 5.1 | 24 ± 5% |
+| 150 | 83 ± 3% | 41.8 ± 4.0 | 24 ± 4% | 81 ± 5% | 43.6 ± 4.5 | 27 ± 4% |
+| 200 | 82 ± 2% | 28.8 ± 7.6 | 27 ± 5% | 80 ± 2% | 26.4 ± 2.4 | 37 ± 3% |
 
 ### Confidence levels across compositions
 
@@ -400,21 +395,21 @@ tubes) · precision of the level (pooled over the 5 tubes):
 
 | Field | Analytes | ●●● | ●● | ● |
 |---|---|---|---|---|
-| 600 MHz | 18 | 4.2 ± 2.2 / 0.0 ± 0.0 · 100% | 4.0 ± 2.8 / 1.8 ± 0.4 · 69% | 5.0 ± 2.3 / 6.2 ± 4.1 · 45% |
-| 600 MHz | 50 | 7.8 ± 4.2 / 0.0 ± 0.0 · 100% | 19.4 ± 5.9 / 1.2 ± 1.3 · 94% | 14.0 ± 4.2 / 12.4 ± 1.3 · 53% |
-| 600 MHz | 75 | 10.6 ± 3.0 / 0.4 ± 0.9 · 96% | 31.2 ± 7.8 / 3.2 ± 2.5 · 91% | 15.6 ± 3.7 / 20.0 ± 4.5 · 44% |
-| 600 MHz | 100 | 14.6 ± 2.5 / 0.2 ± 0.4 · 99% | 43.2 ± 7.4 / 5.2 ± 2.4 · 89% | 19.8 ± 4.4 / 15.6 ± 4.2 · 56% |
-| 600 MHz | 150 | 16.2 ± 2.4 / 0.2 ± 0.4 · 99% | 74.8 ± 7.4 / 9.8 ± 3.6 · 88% | 21.4 ± 5.5 / 17.0 ± 2.9 · 56% |
-| 600 MHz | 200 | 17.0 ± 2.7 / 0.0 ± 0.0 · 100% | 95.4 ± 8.9 / 7.0 ± 4.6 · 93% | 26.6 ± 2.6 / 12.2 ± 2.2 · 69% |
-| 500 MHz | 18 | 5.2 ± 1.5 / 0.0 ± 0.0 · 100% | 3.8 ± 2.0 / 0.8 ± 0.8 · 83% | 6.4 ± 2.6 / 5.4 ± 1.1 · 54% |
-| 500 MHz | 50 | 6.4 ± 2.3 / 0.0 ± 0.0 · 100% | 19.6 ± 5.0 / 1.6 ± 1.1 · 92% | 14.6 ± 5.0 / 13.2 ± 5.3 · 53% |
-| 500 MHz | 75 | 9.0 ± 2.1 / 0.2 ± 0.4 · 98% | 31.4 ± 4.4 / 6.6 ± 3.6 · 83% | 15.0 ± 1.9 / 19.6 ± 2.7 · 43% |
-| 500 MHz | 100 | 12.8 ± 3.1 / 1.6 ± 0.5 · 89% | 42.2 ± 2.9 / 7.0 ± 2.3 · 86% | 19.0 ± 3.0 / 17.0 ± 3.6 · 53% |
-| 500 MHz | 150 | 13.6 ± 5.9 / 0.8 ± 1.3 · 94% | 71.2 ± 8.4 / 9.8 ± 4.4 · 88% | 21.6 ± 5.6 / 17.0 ± 4.2 · 56% |
-| 500 MHz | 200 | 15.4 ± 1.7 / 0.4 ± 0.5 · 97% | 93.8 ± 10.7 / 6.6 ± 3.2 · 93% | 28.6 ± 3.8 / 10.4 ± 3.2 · 73% |
+| 600 MHz | 18 | 5.4 ± 1.9 / 0.0 ± 0.0 · 100% | 5.0 ± 1.6 / 0.4 ± 0.5 · 93% | 6.2 ± 1.3 / 12.6 ± 4.6 · 33% |
+| 600 MHz | 50 | 13.2 ± 2.6 / 0.2 ± 0.4 · 99% | 16.6 ± 3.5 / 0.8 ± 0.8 · 95% | 14.4 ± 3.9 / 22.0 ± 1.9 · 40% |
+| 600 MHz | 75 | 17.0 ± 4.2 / 0.2 ± 0.4 · 99% | 28.0 ± 6.5 / 4.8 ± 1.5 · 85% | 18.6 ± 4.3 / 29.0 ± 4.8 · 39% |
+| 600 MHz | 100 | 22.8 ± 1.8 / 0.2 ± 0.4 · 99% | 37.4 ± 4.2 / 5.6 ± 0.9 · 87% | 22.8 ± 4.1 / 30.4 ± 5.2 · 43% |
+| 600 MHz | 150 | 28.8 ± 2.9 / 0.2 ± 0.4 · 99% | 63.0 ± 3.9 / 7.6 ± 2.4 · 89% | 33.4 ± 2.7 / 34.0 ± 2.2 · 50% |
+| 600 MHz | 200 | 31.6 ± 5.2 / 0.2 ± 0.4 · 99% | 79.0 ± 10.1 / 6.8 ± 2.0 · 92% | 53.8 ± 7.6 / 21.8 ± 5.6 · 71% |
+| 500 MHz | 18 | 6.8 ± 1.1 / 0.0 ± 0.0 · 100% | 3.6 ± 1.3 / 0.4 ± 0.5 · 90% | 5.4 ± 1.5 / 12.2 ± 1.9 · 31% |
+| 500 MHz | 50 | 12.6 ± 2.5 / 0.0 ± 0.0 · 100% | 16.0 ± 2.7 / 1.0 ± 1.0 · 94% | 15.6 ± 4.5 / 25.2 ± 7.6 · 38% |
+| 500 MHz | 75 | 16.2 ± 2.8 / 0.4 ± 0.5 · 98% | 27.2 ± 3.7 / 5.8 ± 3.2 · 82% | 18.0 ± 3.2 / 31.2 ± 4.1 · 37% |
+| 500 MHz | 100 | 22.8 ± 4.8 / 1.0 ± 1.2 · 96% | 36.8 ± 5.7 / 7.0 ± 2.1 · 84% | 23.2 ± 2.5 / 29.2 ± 4.6 · 44% |
+| 500 MHz | 150 | 26.4 ± 5.8 / 0.6 ± 0.5 · 98% | 59.4 ± 6.2 / 7.4 ± 2.7 · 89% | 35.8 ± 3.3 / 35.6 ± 2.7 · 50% |
+| 500 MHz | 200 | 30.8 ± 4.1 / 0.4 ± 0.5 · 99% | 76.8 ± 7.8 / 4.6 ± 1.9 · 94% | 52.8 ± 8.3 / 21.4 ± 2.3 · 71% |
 
-Three dots are 89–100% real and two dots 83–94% (69% in the tube of 18 at
-600 MHz); the false analytes concentrate at one dot.
+Three dots are 96–100% real and two dots 82–95%; the false
+analytes concentrate at one dot.
 
 ### Recovery and error by concentration
 
@@ -425,19 +420,19 @@ Recovery / median error of the found analytes, per tube size: mean ± SD of the
 
 | True concentration | 18 | 50 | 75 | 100 | 150 | 200 |
 |---|---|---|---|---|---|---|
-| 0.05–0.1 mM | 49 ± 38 / 22 ± 11% | 60 ± 21 / 30 ± 20% | 48 ± 13 / 38 ± 12% | 47 ± 9 / 47 ± 8% | 45 ± 5 / 62 ± 19% | 41 ± 7 / 147 ± 74% |
-| 0.1–0.2 mM | 60 ± 55 / 17 ± 9% | 82 ± 14 / 26 ± 10% | 65 ± 8 / 33 ± 5% | 77 ± 2 / 26 ± 13% | 66 ± 6 / 30 ± 7% | 56 ± 10 / 41 ± 5% |
-| 0.2–0.4 mM | 88 ± 16 / 17 ± 14% | 95 ± 7 / 16 ± 7% | 84 ± 9 / 15 ± 4% | 89 ± 7 / 16 ± 7% | 86 ± 5 / 20 ± 7% | 79 ± 4 / 23 ± 6% |
-| 0.4–1 mM | 89 ± 26 / 18 ± 12% | 98 ± 3 / 16 ± 4% | 97 ± 2 / 13 ± 5% | 95 ± 6 / 13 ± 4% | 94 ± 3 / 15 ± 3% | 93 ± 3 / 16 ± 3% |
+| 0.05–0.1 mM | 80 ± 27 / 15 ± 12% | 72 ± 14 / 28 ± 17% | 61 ± 12 / 51 ± 15% | 56 ± 14 / 44 ± 13% | 60 ± 6 / 68 ± 16% | 58 ± 6 / 122 ± 44% |
+| 0.1–0.2 mM | 80 ± 45 / 16 ± 7% | 88 ± 8 / 28 ± 12% | 78 ± 7 / 30 ± 8% | 83 ± 2 / 31 ± 13% | 80 ± 4 / 29 ± 3% | 79 ± 5 / 46 ± 7% |
+| 0.2–0.4 mM | 100 ± 0 / 19 ± 10% | 98 ± 6 / 22 ± 5% | 92 ± 7 / 22 ± 7% | 92 ± 2 / 16 ± 4% | 92 ± 6 / 24 ± 9% | 90 ± 3 / 24 ± 8% |
+| 0.4–1 mM | 100 ± 0 / 16 ± 8% | 98 ± 3 / 17 ± 4% | 99 ± 2 / 14 ± 4% | 97 ± 3 / 18 ± 7% | 97 ± 2 / 17 ± 3% | 97 ± 3 / 17 ± 4% |
 
 500 MHz:
 
 | True concentration | 18 | 50 | 75 | 100 | 150 | 200 |
 |---|---|---|---|---|---|---|
-| 0.05–0.1 mM | 67 ± 20 / 30 ± 22% | 58 ± 22 / 48 ± 26% | 35 ± 8 / 59 ± 36% | 45 ± 6 / 42 ± 16% | 31 ± 4 / 103 ± 42% | 44 ± 6 / 149 ± 64% |
-| 0.1–0.2 mM | 75 ± 43 / 11 ± 6% | 79 ± 13 / 27 ± 6% | 61 ± 8 / 34 ± 7% | 67 ± 10 / 25 ± 10% | 63 ± 6 / 36 ± 15% | 55 ± 9 / 58 ± 25% |
-| 0.2–0.4 mM | 88 ± 16 / 18 ± 11% | 98 ± 6 / 23 ± 6% | 86 ± 12 / 19 ± 4% | 89 ± 4 / 21 ± 8% | 86 ± 9 / 30 ± 4% | 78 ± 6 / 31 ± 7% |
-| 0.4–1 mM | 100 ± 0 / 23 ± 7% | 98 ± 3 / 20 ± 5% | 98 ± 2 / 21 ± 3% | 91 ± 9 / 23 ± 6% | 93 ± 2 / 19 ± 3% | 90 ± 4 / 20 ± 5% |
+| 0.05–0.1 mM | 70 ± 22 / 30 ± 21% | 75 ± 14 / 48 ± 5% | 57 ± 6 / 59 ± 18% | 58 ± 9 / 36 ± 14% | 54 ± 4 / 79 ± 19% | 58 ± 4 / 150 ± 29% |
+| 0.1–0.2 mM | 75 ± 43 / 13 ± 6% | 88 ± 8 / 25 ± 4% | 72 ± 10 / 27 ± 3% | 82 ± 11 / 30 ± 13% | 76 ± 10 / 39 ± 11% | 74 ± 7 / 58 ± 4% |
+| 0.2–0.4 mM | 95 ± 11 / 19 ± 10% | 98 ± 6 / 23 ± 9% | 90 ± 7 / 20 ± 6% | 95 ± 4 / 24 ± 7% | 92 ± 3 / 28 ± 7% | 88 ± 7 / 41 ± 12% |
+| 0.4–1 mM | 100 ± 0 / 24 ± 9% | 98 ± 3 / 15 ± 5% | 99 ± 2 / 19 ± 4% | 94 ± 7 / 22 ± 11% | 97 ± 2 / 17 ± 3% | 95 ± 3 / 19 ± 3% |
 
 ### How many analytes a spectrum holds
 
@@ -445,8 +440,8 @@ Detected peaks grow linearly with the analytes up to 75 and then saturate:
 
 | Field | Line (18–75 analytes) | Ceiling (18–200) |
 |---|---|---|
-| 600 MHz | peaks = 26.4 + 3.20 n | 491 ± 13 peaks, τ = 99 analytes |
-| 500 MHz | peaks = 27.4 + 2.97 n | 443 ± 11 peaks, τ = 94 analytes |
+| 600 MHz | peaks = 66.6 + 4.87 n (R² 0.962) | 729 ± 19 peaks, τ = 86 analytes |
+| 500 MHz | peaks = 69.0 + 4.46 n (R² 0.956) | 640 ± 15 peaks, τ = 78 analytes |
 
 The inverse (line with its 95% interval, Miller & Miller 2010; ceiling curve
 beyond, Burnham & Anderson 2002 for the model choice) estimates a study's
@@ -457,7 +452,8 @@ the four real matrices, ADR-089).
 
 ### What each mechanism is worth
 
-Each mechanism switched off alone on the standard tubes (600 MHz, seeds 0–2).
+Each mechanism switched off alone on the standard tubes (600 MHz, seeds 0–2),
+measured with the v0.8 engine (before the two readings).
 On the tube of 100, change per tube against the complete engine (mean ± SD of
 the 3 paired tubes; complete engine: 83.0 ± 3.5 real found, 19.0 ± 3.6 false,
 median error 19 ± 3%, per analyte and group):
@@ -474,20 +470,22 @@ median error 19 ± 3%, per analyte and group):
 Tube of 100, 600 MHz, compositions 200–204, mean ± SD of the 5 tubes. The steps are
 cumulative: each keeps everything above it (A, windows resolved by shapes;
 B, joint fit of overlapping analytes; C, residual cascade). A blank tube
-(standard, methanol and noise only) gave no false analyte at any step.
+(standard, methanol and noise only) gave 0.4 ± 0.6 false analytes per tube: one at one
+dot in two of the five blanks, the same at every step, so it comes from detection
+and annotation rather than from a quantification group.
 
 | Step | Found | False | Precision | Median error | p90 error | ●●● real / false | ●● real / false | ● real / false |
 |---|---|---|---|---|---|---|---|---|
-| Base: window integration | 40.4 ± 3.8 | 10.6 ± 9.8 | 81 ± 11% | 41 ± 11% | 340 ± 105% | 23.0 ± 1.7 / 2.2 ± 2.4 | 11.6 ± 4.5 / 4.2 ± 8.3 | 5.8 ± 1.6 / 4.2 ± 1.1 |
-| + A | 42.2 ± 4.5 | 16.6 ± 7.8 | 73 ± 6% | 29 ± 6% | 328 ± 226% | 3.6 ± 2.9 / 0.4 ± 0.9 | 26.4 ± 3.6 / 4.0 ± 5.7 | 12.2 ± 1.3 / 12.2 ± 2.4 |
-| + B | 28.0 ± 4.3 | 4.6 ± 2.1 | 86 ± 4% | 16 ± 5% | 62 ± 25% | 14.8 ± 2.2 / 0.4 ± 0.9 | 6.8 ± 2.3 / 0.6 ± 0.9 | 6.4 ± 2.2 / 3.6 ± 1.5 |
-| + C (complete engine) | 75.2 ± 4.5 | 22.4 ± 5.8 | 77 ± 5% | 18 ± 3% | 75 ± 12% | 14.8 ± 2.2 / 0.4 ± 0.9 | 43.4 ± 7.4 / 6.2 ± 3.3 | 17.0 ± 2.2 / 15.8 ± 3.7 |
+| Base: window integration | 49.2 ± 5.8 | 27.0 ± 13.6 | 66 ± 10% | 51 ± 23% | 451 ± 147% | 22.2 ± 1.1 / 1.8 ± 3.0 | 17.2 ± 6.7 / 8.8 ± 7.3 | 9.8 ± 3.5 / 16.4 ± 7.9 |
+| + A | 53.8 ± 7.7 | 33.2 ± 13.9 | 63 ± 7% | 34 ± 7% | 398 ± 225% | 6.0 ± 1.6 / 0.4 ± 0.6 | 22.6 ± 4.6 / 3.8 ± 5.3 | 25.2 ± 5.8 / 29.0 ± 10.4 |
+| + B | 37.8 ± 4.0 | 9.4 ± 4.9 | 81 ± 7% | 16 ± 4% | 68 ± 24% | 11.4 ± 3.2 / 0.0 ± 0.0 | 14.6 ± 3.6 / 1.4 ± 1.7 | 11.8 ± 3.4 / 8.0 ± 3.4 |
+| + C (complete engine) | 83.0 ± 3.0 | 36.2 ± 5.1 | 70 ± 2% | 21 ± 5% | 76 ± 17% | 22.8 ± 1.8 / 0.2 ± 0.5 | 37.4 ± 4.2 / 5.6 ± 0.9 | 22.8 ± 4.2 / 30.4 ± 5.2 |
 
 The joint fit (B) re-measures the analytes it keeps (on the same analytes, per
-tube, median error 23 ± 4% → 16 ± 5%) and refuses those that do not fit the
-spectrum (14.4 ± 3.8 real and 12.0 ± 6.2 false per tube); the cascade (C)
-leaves those untouched and adds 47.2 ± 8.5 real analytes (median error
-20 ± 4%) and 17.8 ± 4.2 false ones, most at one dot.
+tube, median error 27 ± 5% → 16 ± 4%) and refuses those that do not fit the
+spectrum (16.0 ± 3.9 real and 24.0 ± 11.3 false per tube); the cascade (C)
+leaves those untouched and adds 45.2 ± 3.6 real analytes (median error
+30 ± 13%) and 26.8 ± 4.1 false ones, most at one dot.
 
 ### Limits of the validation
 
@@ -769,7 +767,7 @@ corresponding authorisations from each provider.
 
 A manuscript describing NMRPro-H is in preparation. Until it is published,
 please cite the software and the release you used (for example
-*NMRPro-H v0.8 Beta*, tag `v0.8`).
+*NMRPro-H v0.9 Beta*, tag `v0.9-beta`).
 
 Copyright (C) 2025–2026 Miguel Rocha Patricio.
 
