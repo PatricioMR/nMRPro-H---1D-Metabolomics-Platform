@@ -51,3 +51,18 @@ def test_rows_are_copied_and_the_standard_passes_through():
 def test_a_good_mark_is_not_overruled_by_the_reading_that_never_saw_it():
     out = _by_id(combine_readings([], [_row('A', 2)], trusted_ids={'A'}))
     assert out['A']['_confidence'] == 2 and '_reading' not in out['A']
+
+
+def _cascade(mid, dots, score):
+    return {**_row(mid, dots), '_by_cascade': True, '_cascade': {'score': score}}
+
+
+def test_a_cascade_row_both_readings_scored_enough_is_raised_to_two_and_no_further():
+    out = _by_id(combine_readings(
+        [_row('A', 1), _row('B', 1), _cascade('C', 1, 0.9)],
+        [_cascade('A', 1, 0.45), _cascade('B', 1, 0.35), _row('D', 1)]))
+    assert out['A']['_confidence'] == 2 and out['A']['status'] == '●●○'
+    assert 'both readings' in out['A']['_reading']
+    assert out['B']['_confidence'] == 1            # under the bar
+    assert out['C']['_confidence'] == 1            # one reading only: no raise
+    assert out['D']['_confidence'] == 1

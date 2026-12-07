@@ -34,6 +34,16 @@ reals at two dots or more. On the evaluation tubes, real/strangers: tube of
 of 18 52 -> 54, 26/0 -> 30/0, 47/0 -> 50/0. Strangers at one dot nearly
 double: what one reading alone finds is a candidate, and is said to be.
 
+A row the cascade took in, quantified by both readings and scored at least
+CASCADE_BOTH_READINGS_TWO by the cascade's model, is raised from one dot to
+two -- after the two are combined, so nothing downstream (signal links,
+STOCSY, the mean of the readings) can carry it to three. Lowering the
+cascade's own bar for two dots instead (CASCADE_SCORE_TWO 0.6 -> 0.4) put two
+strangers at three dots on the tube of 100 (ADR-114). GISSMO tube of 100,
+600 MHz, with the m* cap at two: seeds 3-5 two dots 136/19 -> 148/29 (88 ->
+84%), three dots 66/0 unchanged; seeds 0-2 133/10 -> 146/12 (93 -> 92%).
+One reading alone at the same scores was 16-36% real and stays at one dot.
+
 Agreement between analyses whose errors differ as evidence: Dietterich TG.
 Ensemble methods in machine learning. In: Multiple Classifier Systems,
 LNCS 1857, Springer 2000:1-15.
@@ -45,11 +55,14 @@ import math
 
 STATUS_BY_DOTS = {3: '●●●', 2: '●●○', 1: '●○○'}
 SINGLE_READING_PENALTY = 1
+CASCADE_BOTH_READINGS_TWO = 0.4
 
 READ_BY_BOTH = ('Found by both readings of the study -- the lines the '
                 'samples show one by one and every line their mean shows.')
 READ_BY_ONE = ('Found by only one of the two readings of the study ({which}); '
                'the other did not quantify it: one dot less ({was} -> {now}).')
+CASCADE_RAISED = ('Quantified by both readings and taken in by the cascade, '
+                  'its model scoring it {score:.0f}%: two dots.')
 WHICH = {'samples': 'the lines the samples show one by one',
          'full': 'every line the mean of the samples shows'}
 
@@ -97,6 +110,12 @@ def combine_readings(samples_rows, full_rows, *, trusted_ids=()) -> list:
         if ds and df:
             row = copy.deepcopy(f)
             _set_dots(row, math.ceil((ds + df) / 2), READ_BY_BOTH)
+            score = (row.get('_cascade') or {}).get('score')
+            if (row['_confidence'] == 1 and row.get('_by_cascade')
+                    and score is not None
+                    and float(score) >= CASCADE_BOTH_READINGS_TWO):
+                _set_dots(row, 2, CASCADE_RAISED.format(score=100 * float(score)))
+                row['_reading'] = READ_BY_BOTH
         elif ds or df:
             row = copy.deepcopy(s if ds else f)
             was = max(ds, df)

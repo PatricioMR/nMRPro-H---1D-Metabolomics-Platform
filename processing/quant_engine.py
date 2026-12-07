@@ -2648,9 +2648,9 @@ def _quantify_once(*, candidates, peaks_by_rank, ppm, intensities,
             info['reselect_cap'] = True
             level = 2
             dots = _DOTS[level]
-        if _mstar_competes(info['signal']) and level > 1:
+        if _mstar_competes(info['signal']) and level > MSTAR_MAX_CONFIDENCE:
             info['mstar_cap'] = True
-            level = 1
+            level = MSTAR_MAX_CONFIDENCE
             dots = _DOTS[level]
         if info.get('manual_override') is not None and level > 1:
             level = 1
@@ -3345,9 +3345,9 @@ def _mstar_reason(info) -> list:
         return []
     return ["Won its peak as a complex multiplet (m*): the annotation found "
             "the whole measured pattern on at least "
-            f"{M_STAR_COMPETE_MIN_GOOD} of its m* signals. One dot: a pattern "
-            "of many lines finds a match by chance more often than a doublet "
-            "does."]
+            f"{M_STAR_COMPETE_MIN_GOOD} of its m* signals. No more than "
+            f"{MSTAR_MAX_CONFIDENCE} dot(s): a pattern of many lines finds a "
+            "match by chance more often than a doublet does."]
 
 
 def _reselect_reason(info) -> list:
@@ -3447,8 +3447,11 @@ def _baseline_reason(info) -> list:
 # tube of 100 found 233 -> 237, strangers 85 -> 75, two dots or more
 # 194/20 -> 196/20; Mice two-dot strangers 3 -> 0 (ADR-074).
 M_STAR_COMPETE_MIN_GOOD = 2
-
-
+# The most dots a row won by a competing m* may carry. Two, not one: on the
+# GISSMO tube of 100 at 600 MHz the rows held at one dot by this cap alone were
+# 15 real / 1 stranger (seeds 0-2, 500+600) and on seeds 3-5 two dots went
+# 132/19 -> 136/19, three dots 65/0 -> 66/0 (ADR-114).
+MSTAR_MAX_CONFIDENCE = 2
 
 
 def _mstar_competes(cand) -> bool:
