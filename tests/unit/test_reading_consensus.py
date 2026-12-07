@@ -66,3 +66,25 @@ def test_a_cascade_row_both_readings_scored_enough_is_raised_to_two_and_no_furth
     assert out['B']['_confidence'] == 1            # under the bar
     assert out['C']['_confidence'] == 1            # one reading only: no raise
     assert out['D']['_confidence'] == 1
+
+
+def _shaped(mid, dots, score, rs):
+    row = _cascade(mid, dots, score)
+    row['_cascade']['shape_r'] = [(1.0 + i, 20.0, r) for i, r in enumerate(rs)]
+    return row
+
+
+def test_a_two_dot_cascade_row_without_its_shape_goes_to_one():
+    out = _by_id(combine_readings(
+        [_row('A', 2), _row('B', 2), _row('C', 2)],
+        [_shaped('A', 2, 0.8, [0.2, 0.3]), _shaped('B', 2, 0.8, [0.7, 0.9]),
+         _cascade('C', 2, 0.8)]))
+    assert out['A']['_confidence'] == 1 and out['A']['status'] == '●○○'
+    assert 'both readings' in out['A']['_reading']
+    assert out['B']['_confidence'] == 2
+    assert out['C']['_confidence'] == 2            # no shape measured: kept
+
+
+def test_a_raised_cascade_row_is_still_asked_its_shape():
+    out = _by_id(combine_readings([_row('A', 1)], [_shaped('A', 1, 0.5, [0.1])]))
+    assert out['A']['_confidence'] == 1

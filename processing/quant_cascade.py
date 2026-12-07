@@ -987,6 +987,34 @@ def cascade_score(res, linewidth_ppm) -> float:
     return float(1.0 / (1.0 + np.exp(-t)))
 
 
+# Whether what the cascade fitted has the shape it was fitted with: the
+# Pearson r, signal by signal, between the curve as placed (lines at the
+# listed coupling) and the mean of what the other analytes leave there,
+# weighted by the signal's height over the noise. A singlet of another
+# compound under one line of a doublet buys the same projection gain as the
+# doublet itself; it does not buy the doublet's shape. Cascade rows at two
+# dots under CASCADE_SHAPE_TWO go to one, after the two readings are combined
+# (reading_consensus). GISSMO tube of 100, 600 MHz, two dots real/false:
+# seeds 3-5 148/29 -> 132/14, scattered 5 mppm seeds 0-2 130/50 -> 101/26;
+# seeds 6-8 with amounts varying 50% between samples 135/28 -> 113/12,
+# scattered 125/51 -> 91/28. Nothing found is lost; a row only changes tier
+# (ADR-116).
+CASCADE_SHAPE_MIN_SNR = 5.0
+CASCADE_SHAPE_TWO = 0.45
+
+
+def shape_agreement(shape_r) -> float | None:
+    """The SNR-weighted mean r of ``[(centre, snr, r)]`` over the signals
+    standing at least CASCADE_SHAPE_MIN_SNR, or None when none does."""
+    clear = [(float(snr), float(r)) for _c, snr, r in shape_r or ()
+             if snr is not None and r is not None and np.isfinite(r)
+             and float(snr) >= CASCADE_SHAPE_MIN_SNR]
+    if not clear:
+        return None
+    w = np.array([c[0] for c in clear])
+    return float(np.average([c[1] for c in clear], weights=w))
+
+
 def others_removed(Y, ppm, sel, found, cols, mid):
     """``Y`` (the spectrum minus the quantified analytes) on the points
     ``sel`` (sorted indices), with every other analyte the cascade took in

@@ -1731,6 +1731,8 @@ def _cascade_rows(rows, metabolites, *, ppm, intensities, included, groups,
         res['covar'] = (_cascade_covariation(
             _resid.get('Y'), ppm, found, cols, mid, res, incl, noise_sigma,
             linewidth_ppm) if CASCADE_COVARIATION else None)
+        res['shape_r'] = _cascade_shape_r(_resid.get('Y'), ppm, found, cols,
+                                          mid, res, incl, noise_sigma)
         nh = float(res['nh'])
         areas = {s: a / float(pqn.get(s, 1.0)) * nh
                  for s, a in res['per_proton'].items() if a > 0}
@@ -1770,7 +1772,7 @@ def _cascade_rows(rows, metabolites, *, ppm, intensities, included, groups,
             row['_cascade'] = {k: res[k] for k in
                                ('apex_snr', 'shift_ppm', 'at_cap', 'signals',
                                 'step', 'nh', 'free_share', 'capped_share',
-                                'disagreement', 'part_offsets')}
+                                'disagreement', 'part_offsets', 'shape_r')}
         else:
             # placed on the study's drift: no further from where the study
             # puts every other signal than one step of the cascade's slide
@@ -1839,6 +1841,31 @@ CASCADE_COVARIATION = True
 CASCADE_COVARIATION_RAISES = False
 
 
+def _cascade_shape_r(Y, ppm, found, cols, mid, res, incl, sigma) -> list | None:
+    """``[(centre ppm, snr, r)]`` per signal of a cascade analyte: Pearson r
+    between its curve as placed (listed coupling, own offset) and the mean of
+    what the others leave there (``others_removed``); read by
+    ``quant_cascade.shape_agreement``."""
+    col = cols.get(mid)
+    if Y is None or col is None or not sigma:
+        return None
+    ppm = np.asarray(ppm, dtype=float)
+    a = np.mean([float(v) for v in (res.get('per_proton') or {}).values()] or [0.0])
+    out = []
+    for k in range(len(col.parts)):
+        idx, val = col.part_curve(k, ppm, float(res.get('shift_ppm') or 0.0))
+        if idx is None or idx.size < 3:
+            continue
+        sel = np.sort(idx)
+        R = others_removed(Y, ppm, sel, found, cols, mid)[:, incl].mean(axis=1)
+        v = val[np.argsort(idx)]
+        if np.std(R) <= 0 or np.std(v) <= 0:
+            continue
+        out.append((float(np.average(ppm[sel], weights=v)), float(a * v.max() / float(sigma)),
+                    float(np.corrcoef(R, v)[0, 1])))
+    return out
+
+
 def _cascade_covariation(Y, ppm, found, cols, mid, res, incl, sigma,
                          linewidth_ppm) -> dict | None:
     """``signal_covariation`` of one cascade analyte: the height of each of
@@ -1892,7 +1919,7 @@ def _cascade_row(mid, res, conc, by_group, good, areas, pqn, *, former=None) -> 
                                              'signals', 'step', 'nh',
                                              'free_share', 'capped_share',
                                              'disagreement', 'placed', 'wide', 'score',
-                                             'covar', 'part_offsets')},
+                                             'covar', 'part_offsets', 'shape_r')},
         '_peak': None,
         '_peak_rank': None,
         '_display_peak_rank': None,

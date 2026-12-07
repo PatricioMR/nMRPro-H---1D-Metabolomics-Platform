@@ -43,6 +43,8 @@ strangers at three dots on the tube of 100 (ADR-114). GISSMO tube of 100,
 600 MHz, with the m* cap at two: seeds 3-5 two dots 136/19 -> 148/29 (88 ->
 84%), three dots 66/0 unchanged; seeds 0-2 133/10 -> 146/12 (93 -> 92%).
 One reading alone at the same scores was 16-36% real and stays at one dot.
+Last, a cascade row at two dots whose fitted signals lack their listed shape
+goes to one (quant_cascade.CASCADE_SHAPE_TWO, ADR-116).
 
 Agreement between analyses whose errors differ as evidence: Dietterich TG.
 Ensemble methods in machine learning. In: Multiple Classifier Systems,
@@ -52,6 +54,8 @@ from __future__ import annotations
 
 import copy
 import math
+
+from processing.quant_cascade import CASCADE_SHAPE_TWO, shape_agreement
 
 STATUS_BY_DOTS = {3: '●●●', 2: '●●○', 1: '●○○'}
 SINGLE_READING_PENALTY = 1
@@ -63,6 +67,9 @@ READ_BY_ONE = ('Found by only one of the two readings of the study ({which}); '
                'the other did not quantify it: one dot less ({was} -> {now}).')
 CASCADE_RAISED = ('Quantified by both readings and taken in by the cascade, '
                   'its model scoring it {score:.0f}%: two dots.')
+SHAPE_LOWERED = ('Taken in by the cascade, but what it was fitted to has its '
+                 'listed shape only to r {r:.2f} (signal by signal, weighted by '
+                 'height): one dot.')
 WHICH = {'samples': 'the lines the samples show one by one',
          'full': 'every line the mean of the samples shows'}
 
@@ -82,6 +89,21 @@ def _set_dots(row, level, reason) -> None:
     row.setdefault('_status_reasons', [])
     row['_status_reasons'] = list(row['_status_reasons']) + [reason]
     row['_reading'] = reason
+
+
+def _lower_by_shape(row) -> None:
+    """A cascade row at two dots whose fitted signals do not have their
+    listed shape goes to one (quant_cascade.CASCADE_SHAPE_TWO)."""
+    if not _quantified(row) or row.get('_confidence') != 2 or not row.get('_by_cascade'):
+        return
+    r = shape_agreement((row.get('_cascade') or {}).get('shape_r'))
+    if r is not None and r < CASCADE_SHAPE_TWO:
+        reading = row.get('_reading')
+        _set_dots(row, 1, SHAPE_LOWERED.format(r=r))
+        if reading is None:
+            row.pop('_reading', None)
+        else:
+            row['_reading'] = reading
 
 
 def combine_readings(samples_rows, full_rows, *, trusted_ids=()) -> list:
@@ -125,5 +147,6 @@ def combine_readings(samples_rows, full_rows, *, trusted_ids=()) -> list:
                 was=STATUS_BY_DOTS[was], now=STATUS_BY_DOTS[now]))
         else:
             row = copy.deepcopy(f if f is not None else s)
+        _lower_by_shape(row)
         out.append(row)
     return out
