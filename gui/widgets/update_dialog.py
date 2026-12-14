@@ -12,7 +12,8 @@ from source, a Linux folder from the .tar.gz, a folder it cannot write to)
 the release page is all it opens.
 
 A mandatory release (``data.update_check``) is announced in red as a critical
-fix and cannot be skipped.
+fix and cannot be skipped. The release the program already is opens the same
+window with its text and a Close button only: its text was edited on GitHub.
 """
 import os
 import platform
@@ -23,11 +24,13 @@ import tkinter as tk
 import webbrowser
 from tkinter import ttk
 
+from app_paths import LINKEDIN_URL
 from controllers import self_update
 from data import update_check
 from data.update_download import (
     DownloadCancelled, DownloadError, download_verified)
 from gui.utils.window_place import center_on
+from gui.widgets.about_dialog import AboutDialog
 
 _NOTES_MAX_CHARS = 4000
 _POLL_MS = 100
@@ -38,7 +41,7 @@ MANDATORY_TEXT = ('This is a mandatory update. It fixes a critical error, and '
 class UpdateDialog(tk.Toplevel):
     """Update now · Remind me later · Skip this version (not when mandatory).
 
-    *on_skip* receives the release tag when the analyst skips it.
+    *on_skip* receives the release when the analyst skips it.
     *confirm_close()* offers to save the project and returns whether the
     program may close; *shutdown()* closes it. Without them the update stops
     at the download.
@@ -47,7 +50,9 @@ class UpdateDialog(tk.Toplevel):
     def __init__(self, parent, release, current_version, on_skip=None,
                  confirm_close=None, shutdown=None):
         super().__init__(parent)
-        self.title('Mandatory update' if release.get('mandatory')
+        self._is_update = update_check.is_newer(release['tag'], current_version)
+        self.title('Message about NMRPro-H' if not self._is_update
+                   else 'Mandatory update' if release.get('mandatory')
                    else 'Update available')
         self.transient(parent)
         self.resizable(True, True)
@@ -68,13 +73,16 @@ class UpdateDialog(tk.Toplevel):
         self.protocol('WM_DELETE_WINDOW', self._close)
         self.bind('<Escape>', lambda _e: self._close())
         center_on(self, parent)
-        self._update_btn.focus_set()
+        self._default_btn.focus_set()
 
     # ── the notice ────────────────────────────────────────────────────────────
 
     def _build_notice(self, current_version):
         body, release = self._body, self._release
-        if release.get('mandatory'):
+        if not self._is_update:
+            ttk.Label(body, text=release['name'],
+                      font=('Segoe UI', 11, 'bold')).pack(anchor='w', pady=(0, 10))
+        elif release.get('mandatory'):
             tk.Label(body, text='Mandatory update', fg='#b00020',
                      font=('Segoe UI', 12, 'bold')).pack(anchor='w')
             tk.Label(body, text=MANDATORY_TEXT, fg='#b00020', wraplength=520,
@@ -83,9 +91,10 @@ class UpdateDialog(tk.Toplevel):
         else:
             ttk.Label(body, text='A new version of NMRPro-H is available',
                       font=('Segoe UI', 11, 'bold')).pack(anchor='w')
-        ttk.Label(body, text=f'Installed: v{current_version}     '
-                             f'Available: {release["name"]}').pack(
-            anchor='w', pady=(4, 10))
+        if self._is_update:
+            ttk.Label(body, text=f'Installed: v{current_version}     '
+                                 f'Available: {release["name"]}').pack(
+                anchor='w', pady=(4, 10))
 
         notes = release.get('notes', '').strip()
         if notes:
@@ -103,16 +112,26 @@ class UpdateDialog(tk.Toplevel):
             text.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
             scroll.pack(side=tk.RIGHT, fill=tk.Y)
 
+        ttk.Label(body, text='LinkedIn is the primary source of news and '
+                             'updates about NMRPro-H:').pack(anchor='w')
+        AboutDialog._link(body, LINKEDIN_URL, LINKEDIN_URL).pack(
+            anchor='w', pady=(0, 10))
+
         self._buttons = ttk.Frame(body)
         self._buttons.pack(fill=tk.X)
+        if not self._is_update:
+            self._default_btn = ttk.Button(self._buttons, text='Close',
+                                           command=self._close)
+            self._default_btn.pack(side=tk.RIGHT)
+            return
         if not release.get('mandatory'):
             ttk.Button(self._buttons, text='Skip this version',
                        command=self._skip).pack(side=tk.LEFT)
         ttk.Button(self._buttons, text='Remind me later',
                    command=self._close).pack(side=tk.RIGHT)
-        self._update_btn = ttk.Button(self._buttons, text='Update now',
-                                      command=self._update_now)
-        self._update_btn.pack(side=tk.RIGHT, padx=(0, 6))
+        self._default_btn = ttk.Button(self._buttons, text='Update now',
+                                       command=self._update_now)
+        self._default_btn.pack(side=tk.RIGHT, padx=(0, 6))
 
     # ── update now ────────────────────────────────────────────────────────────
 
@@ -233,5 +252,5 @@ class UpdateDialog(tk.Toplevel):
 
     def _skip(self):
         if self._on_skip is not None:
-            self._on_skip(self._release['tag'])
+            self._on_skip(self._release)
         self.destroy()

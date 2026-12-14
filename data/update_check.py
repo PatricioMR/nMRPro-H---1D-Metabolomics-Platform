@@ -14,7 +14,10 @@ v0.86 is ascending because 0.8 means 0.80. ``major.minor[.patch]`` with the
 minor compared as a decimal fraction, so 0.8 < 0.86 < 0.9 and 1.0 > 0.99.
 
 The version the analyst chose to skip is kept in the per-user data directory so
-the notice does not come back until a newer one is out.
+the notice does not come back until a newer one is out, or until the release's
+title or text is edited on GitHub. Editing them also shows the text once to
+those who already run that version, so a release note can be corrected or
+extended after the release.
 
 A release whose notes carry ``<!-- mandatory -->`` (an HTML comment, so the
 release page does not show it) is a mandatory update: it fixes something
@@ -25,6 +28,7 @@ Each release lists its installers with the SHA-256 GitHub computed for them;
 download and install it itself (``data.update_download``,
 ``controllers.self_update``).
 """
+import hashlib
 import json
 import os
 import re
@@ -152,30 +156,53 @@ def installer_for(assets, system, machine, appimage=False):
     return None
 
 
-def newer_release(current_version, release, skipped_tag=None):
+def message_key(release):
+    """Changes whenever the release's title or text is edited on GitHub."""
+    text = '\n'.join((release['tag'], release.get('name', ''),
+                      release.get('notes', '')))
+    return hashlib.sha256(text.encode('utf-8')).hexdigest()[:16]
+
+
+def newer_release(current_version, release, prefs=None):
     """*release* when it is newer than *current_version* and not skipped.
-    A mandatory release cannot be skipped."""
+    A skip holds while the title and text stay as they were skipped; a
+    mandatory release cannot be skipped."""
     if release is None or not is_newer(release['tag'], current_version):
         return None
-    if (skipped_tag and release['tag'] == skipped_tag
+    prefs = prefs or {}
+    if (prefs.get('skipped_key') == message_key(release)
             and not release.get('mandatory')):
         return None
     return release
+
+
+def edited_release(current_version, release, prefs=None):
+    """*release* when it is the version running and its title or text is not
+    the one last shown here (a fresh install sees its release text once)."""
+    if (release is None or not release.get('notes')
+            or parse_version(release['tag']) != parse_version(current_version)):
+        return None
+    return None if (prefs or {}).get('seen_key') == message_key(release) else release
 
 
 def _prefs_path():
     return os.path.join(user_data_dir(), _PREFS_FILE)
 
 
-def load_skipped_tag():
-    """The release tag the analyst asked not to be told about again."""
+def load_prefs():
+    """What the notice remembers: ``skipped_key`` (the release text the
+    analyst asked not to be told about again) and ``seen_key`` (the one last
+    shown)."""
     try:
         with open(_prefs_path(), encoding='utf-8') as fh:
-            return json.load(fh).get('skipped_tag')
-    except (OSError, ValueError, AttributeError):
-        return None
+            prefs = json.load(fh)
+    except (OSError, ValueError):
+        return {}
+    return prefs if isinstance(prefs, dict) else {}
 
 
-def save_skipped_tag(tag):
+def save_prefs(**values):
+    prefs = load_prefs()
+    prefs.update(values)
     with open(_prefs_path(), 'w', encoding='utf-8') as fh:
-        json.dump({'skipped_tag': tag}, fh)
+        json.dump(prefs, fh)

@@ -62,9 +62,12 @@ class _UpdateCheckMixin:
                     f'{value}', parent=self.root)
             return
 
-        skipped = None if manual else update_check.load_skipped_tag()
-        release = update_check.newer_release(__version__, value, skipped)
+        prefs = {} if manual else update_check.load_prefs()
+        release = update_check.newer_release(__version__, value, prefs)
+        if release is None and not manual:
+            release = update_check.edited_release(__version__, value, prefs)
         if release is not None:
+            self._remember(seen_key=update_check.message_key(release))
             UpdateDialog(self.root, release, __version__,
                          on_skip=self._skip_release,
                          confirm_close=getattr(self, '_confirm_close', None),
@@ -76,8 +79,11 @@ class _UpdateCheckMixin:
                 f'Latest release on GitHub: {value["name"]}',
                 parent=self.root)
 
-    def _skip_release(self, tag):
+    def _skip_release(self, release):
+        self._remember(skipped_key=update_check.message_key(release))
+
+    def _remember(self, **values):
         try:
-            update_check.save_skipped_tag(tag)
+            update_check.save_prefs(**values)
         except OSError as exc:
-            print(f'[update check] could not remember skipped {tag}: {exc}')
+            print(f'[update check] could not remember {values}: {exc}')

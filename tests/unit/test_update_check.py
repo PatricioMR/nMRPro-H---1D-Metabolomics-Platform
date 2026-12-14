@@ -41,12 +41,36 @@ _RELEASE = {'tag': 'v0.87-beta', 'name': 'NMRPro-H v0.87 Beta',
             'url': 'https://example.org/r', 'notes': ''}
 
 
+def _skipped(release):
+    return {'skipped_key': uc.message_key(release)}
+
+
 def test_newer_release_respects_skip():
     assert uc.newer_release('0.86', _RELEASE) is _RELEASE
-    assert uc.newer_release('0.86', _RELEASE, skipped_tag='v0.87-beta') is None
-    assert uc.newer_release('0.86', _RELEASE, skipped_tag='v0.85') is _RELEASE
+    assert uc.newer_release('0.86', _RELEASE, _skipped(_RELEASE)) is None
+    older = dict(_RELEASE, tag='v0.85')
+    assert uc.newer_release('0.86', _RELEASE, _skipped(older)) is _RELEASE
     assert uc.newer_release('0.87', _RELEASE) is None
     assert uc.newer_release('0.86', None) is None
+
+
+def test_a_skipped_release_comes_back_when_its_text_is_edited():
+    edited = dict(_RELEASE, notes='Corrected note.')
+    assert uc.newer_release('0.86', edited, _skipped(_RELEASE)) is edited
+    retitled = dict(_RELEASE, name='NMRPro-H v0.87 Beta, fixed')
+    assert uc.newer_release('0.86', retitled, _skipped(_RELEASE)) is retitled
+
+
+def test_the_running_version_shows_its_text_once_per_edit():
+    noted = dict(_RELEASE, notes='What changed.')
+    assert uc.edited_release('0.87', noted) is noted              # fresh install
+    seen = {'seen_key': uc.message_key(noted)}
+    assert uc.edited_release('0.87', noted, seen) is None
+    edited = dict(noted, notes='What changed, corrected.')
+    assert uc.edited_release('0.87', edited, seen) is edited
+    assert uc.edited_release('0.86', noted) is None               # an update instead
+    assert uc.edited_release('0.88', noted) is None               # older release
+    assert uc.edited_release('0.87', _RELEASE) is None            # nothing to read
 
 
 class _Reply(io.BytesIO):
@@ -103,14 +127,17 @@ def test_fetch_latest_release_reports_failure(monkeypatch, payload, error):
         uc.fetch_latest_release()
 
 
-def test_skipped_tag_round_trip(monkeypatch, tmp_path):
+def test_prefs_round_trip(monkeypatch, tmp_path):
     prefs = tmp_path / 'update_check.json'
     monkeypatch.setattr(uc, '_prefs_path', lambda: str(prefs))
-    assert uc.load_skipped_tag() is None
-    uc.save_skipped_tag('v0.87-beta')
-    assert uc.load_skipped_tag() == 'v0.87-beta'
+    assert uc.load_prefs() == {}
+    uc.save_prefs(skipped_key='a')
+    uc.save_prefs(seen_key='b')
+    assert uc.load_prefs() == {'skipped_key': 'a', 'seen_key': 'b'}
     prefs.write_text('not json', encoding='utf-8')
-    assert uc.load_skipped_tag() is None
+    assert uc.load_prefs() == {}
+    prefs.write_text('["a list"]', encoding='utf-8')
+    assert uc.load_prefs() == {}
 
 
 # ── mandatory releases and the installers of a release ───────────────────────
@@ -130,7 +157,7 @@ def test_a_release_without_the_mark_is_not_mandatory(monkeypatch):
 
 def test_a_mandatory_release_cannot_be_skipped():
     release = dict(_RELEASE, mandatory=True)
-    assert uc.newer_release('0.86', release, skipped_tag='v0.87-beta') is release
+    assert uc.newer_release('0.86', release, _skipped(release)) is release
 
 
 def test_assets_carry_the_sha256_github_published(monkeypatch):

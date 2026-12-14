@@ -104,12 +104,35 @@ def test_skipped_release_is_not_shown_again_at_startup(host, monkeypatch):
     _serve(monkeypatch, _NEWER)
     _run(host, manual=False)
     host.dialogs[0]._skip()
-    assert uc.load_skipped_tag() == 'v99.0-beta'
+    assert uc.load_prefs()['skipped_key'] == uc.message_key(_NEWER)
 
     _run(host, manual=False)
     assert len(host.dialogs) == 1                 # quiet at startup
     _run(host, manual=True)
     assert len(host.dialogs) == 2                 # asked for: shown anyway
+
+    _serve(monkeypatch, dict(_NEWER, notes='Line one, corrected.'))
+    _run(host, manual=False)
+    assert len(host.dialogs) == 3                 # the text changed: back
+
+
+def test_an_edited_text_reaches_who_already_runs_that_version(host, monkeypatch):
+    from app_paths import __version__
+    mine = dict(_NEWER, tag=f'v{__version__}-beta', name='This version')
+    _serve(monkeypatch, mine)
+    _run(host, manual=False)
+    assert len(host.dialogs) == 1
+    d = host.dialogs[0]
+    assert d.title() == 'Message about NMRPro-H'
+    assert _buttons(d) == ['Close']
+    from app_paths import LINKEDIN_URL
+    assert LINKEDIN_URL in [w.cget('text') for w in d._body.winfo_children()
+                            if w.winfo_class() == 'Label']
+    _run(host, manual=False)
+    assert len(host.dialogs) == 1                 # seen: once per text
+    _serve(monkeypatch, dict(mine, notes='Line one, corrected.'))
+    _run(host, manual=False)
+    assert len(host.dialogs) == 2
 
 
 def test_offline_startup_is_quiet_manual_check_warns(host, monkeypatch):
